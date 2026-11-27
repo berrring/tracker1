@@ -1,6 +1,6 @@
 # SafeTrack Family
 
-SafeTrack Family is a Russian-first Flutter prototype for a family safety tracker on Android, iOS and web. Its map, family members and events are fictional. A separate USB bench wizard can read device diagnostics and request a fixed test SMS with local approval.
+SafeTrack Family is a Russian-first Flutter app for Android, iOS and web. The parent view shows a sample location and tracker status. The child view is a connection screen. A separate USB bench wizard can read device diagnostics and request a fixed test SMS with local approval.
 
 ## Run locally
 
@@ -16,27 +16,26 @@ Select the Android target when prompted. To run iOS, use macOS with Xcode and an
 
 To build a debug APK for an ARM64 Android device, run `flutter build apk --debug --target-platform android-arm64`. On macOS, `flutter build ios --no-codesign` checks the iOS build without code signing.
 
-For a browser demo, run `flutter run -d chrome`. The production bundle in `public/` can be imported from GitHub into Vercel without installing Flutter there. See [DEPLOYMENT.md](DEPLOYMENT.md) for the iPhone import settings.
+For a browser preview, run `flutter run -d chrome`. The prebuilt deployment bundle in `public/` can be imported from GitHub into Vercel. See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment details.
 
-## Demonstrate the prototype
+## Use SafeTrack
 
-- **Карта** shows the last recorded position, timestamp, accuracy radius, charge and connection. Pan or zoom the map and tap the crosshair to recenter on the fictional last-known position. See [MAP_PROVIDER.md](MAP_PROVIDER.md) for the basemap providers, licensing and configuration.
-- **События** lists a small set of fictional safety events. Confirming a demo SOS adds a local event.
-- **Семья** shows the owner, an invited trusted adult and the tracker wearer. Tap **Добавить устройство**, enter **DEMO-042**, review the access for each person and explicitly confirm.
-- **Устройство → Демо-сценарий** switches among fresh, stale, offline, low battery, SOS, loading, empty, unavailable and error. The selected scenario is shared by the screens.
-- **Устройство → Тестовый SOS** demonstrates preparation, sending and simulated acknowledgement. With **Нет связи** selected, the flow shows an unconfirmed result and the time of last contact.
-- Web demo state, notification choices and language are stored locally in the browser. Native targets keep demo state in the current session.
-- **Устройство → Физический трекер** opens the eight-step USB wizard for board identification, SIM and modem checks, contact setup, GNSS, battery and local test approval. Use the serial utility on platforms without Web Serial. The demo map and browser storage contain only demo data and preferences.
+- First-run onboarding explains the map and safe zone before choosing Parent or Child mode. You can switch modes later.
+- Parent **Map** shows the last sample position, timestamp, accuracy, battery and connection. Tap **Open in Google Maps** to open the same sample point outside SafeTrack.
+- In **Places**, choose the center of the safe zone on the map, set the square’s side length and save. The status uses the most recent sample and reports when its accuracy overlaps the boundary.
+- In **Settings**, pair with a child’s phone or select **Tracker only** to try pairing from the parent’s phone. Use the sample code shown in the app and review access. Child mode has its own pairing and disconnect actions. These flows store the connection locally.
+- **Settings** also contains the language switch, notification preferences, tracker preview tools, family account access when configured, and the physical tracker’s USB wizard. Use the local serial utility on systems without Web Serial.
+- Mode, zone, connection, notification choices and language are saved on the device or in the browser. Push alerts and live tracker telemetry still require a backend integration.
 
 ## Source and localization
 
 - `lib/app/` contains the Material theme, shared UI and navigation shell.
 - [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) documents the shared tokens, components, and accessibility behavior.
-- `lib/features/` contains the map, event feed, family and pairing, device and SOS screens.
+- `lib/features/` contains onboarding, the parent map, safe zones, pairing, settings and USB tools.
 - `lib/hardware/` and `web/tracker_serial.js` implement the local USB transport and platform fallback.
 - [HARDWARE_SETUP.md](HARDWARE_SETUP.md) documents local USB and the serial utility. [firmware/README.md](firmware/README.md) covers the Arduino bench build.
 - `lib/data/mock_tracker_repository.dart` provides deterministic state, mock positions, pairing, notification preferences and SOS transitions.
-- `lib/l10n/` holds the Russian template, complete English translations and an empty Kyrgyz ARB scaffold. The globe menu switches between Russian and English. The Kyrgyz preview uses Russian pending review by a fluent translator and support for Kyrgyz Material control labels.
+- `lib/l10n/` holds the Russian template, English translations and a partial Kyrgyz translation. Flutter generates the Dart localization files from these sources. The Kyrgyz option uses Russian pending translation review and support for Kyrgyz Material controls.
 
 Run the checks with:
 
@@ -50,6 +49,6 @@ flutter test
 
 ## Scope and limitations
 
-The demo uses fictional map positions, family members and events. The separate bench setup can exchange commands over an explicitly chosen USB port and needs physical approval to save contacts or send a fixed test SMS. The firmware starts with its hardware profile disabled until the board revision and connections are checked. Live location, remote configuration, production authentication, push notifications and emergency-services integration remain outside this MVP.
+Map positions and tracker readings are fictional. The bench setup uses an explicitly chosen USB port and requires physical approval to save contacts or send a fixed test SMS. The firmware starts with its hardware profile disabled until the board revision and connections are checked. Live location, cloud pairing, remote configuration, push notifications and emergency-services integration remain outside this build.
 
 The Windows host's API 37 emulator did not complete boot. Browser and widget tests exercise the shared UI. Building or launching the iOS target requires macOS and Xcode. No Waveshare board was detected for an on-device check.

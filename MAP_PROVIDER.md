@@ -1,15 +1,15 @@
 # SafeTrack map providers
 
-SafeTrack Family displays a fictional last-known position near central Bishkek. The marker and accuracy radius are generated locally from the selected demo scenario. No geolocation permission, USB location data, address lookup or server-side tracking is used.
+SafeTrack Family displays a fictional last-known position near central Bishkek. The app generates the marker and accuracy radius locally. A parent can draw a square safe zone by choosing a center and side length. Both interactive providers use the same zone geometry and sample position.
 
 ## Provider selection
 
 | Platform | Primary | Fallback |
 | --- | --- | --- |
-| Web | 2GIS MapGL JS with an authorized browser key | MapLibre GL, then the illustrated demo if the map cannot initialize |
-| Android and iOS | MapLibre Native through Flutter MapLibre GL | Illustrated demo if the map cannot initialize |
+| Web | 2GIS MapGL JS with an authorized browser key | MapLibre GL, then an illustrated map if the provider cannot initialize |
+| Android and iOS | MapLibre Native through Flutter MapLibre GL | Illustrated map if the provider cannot initialize |
 
-The shared Flutter controls provide zoom and recentering. MapLibre uses the OpenFreeMap Positron style. The basemap contains real public geography, and all tracker positions and accuracy values are fictional. Keep the 2GIS logo and legal links visible and retain OpenFreeMap, OpenMapTiles and OpenStreetMap attribution. There is no tile download or offline caching feature.
+The shared Flutter controls provide zoom and recentering. MapLibre uses the OpenFreeMap Positron style. The basemap contains public geography. Tracker positions and accuracy values are fictional. The 2GIS logo and legal links and the OpenFreeMap, OpenMapTiles and OpenStreetMap attribution remain visible. The **Open in Google Maps** action uses a key-free link to the fictional position, including when the embedded map fails. That separate service requires its own network access.
 
 ## Configure a 2GIS web key
 
@@ -25,3 +25,4 @@ The web adapter falls back to MapLibre when the browser key is absent, the scrip
 - [2GIS MapGL JS setup](https://docs.2gis.com/en/mapgl/start/first-steps) and [mobile SDK key format](https://docs.2gis.com/flutter/sdk/start).
 - [OpenFreeMap tile hosting and attribution](https://openfreemap.org/) and [mobile setup](https://openfreemap.org/quick_start/).
 - [OpenStreetMap data attribution and ODbL](https://www.openstreetmap.org/copyright).
+- [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started).
