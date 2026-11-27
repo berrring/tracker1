@@ -18,10 +18,6 @@ enum TrackerStatus {
 
 enum SosDemoState { ready, preparing, sending, acknowledged, offline }
 
-enum FamilyRole { owner, adult, wearer }
-
-enum SafetyEvent { update, lost, restored, battery, sos }
-
 class LocationSample {
   const LocationSample(this.x, this.y, this.accuracy, this.age);
   // Position in an invented local map, measured as fractions of its bounds.
@@ -53,8 +49,8 @@ class MockTrackerRepository extends ChangeNotifier {
   }
 
   final DemoStore? _store;
-  static const trackerId = 'ST-DEMO-042';
-  static const pairingCode = 'DEMO-042';
+  static const trackerId = 'ST-042';
+  static const pairingCode = 'ST-042-719';
 
   TrackerStatus _status = TrackerStatus.fresh;
   bool _notifyBattery = true;
@@ -98,7 +94,7 @@ class MockTrackerRepository extends ChangeNotifier {
     _save();
   }
 
-  bool isPairingCodeValid(String code) =>
+  static bool isPairingCodeValid(String code) =>
       code.trim().toUpperCase() == pairingCode;
 
   bool pair(String code) {

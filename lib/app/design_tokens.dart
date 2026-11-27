@@ -1,18 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-const primary = Color(0xff17493b);
-const primaryContainer = Color(0xffdfede5);
-const onPrimary = Color(0xffffffff);
-const ink = Color(0xff142420);
-const muted = Color(0xff505f59);
-const background = Color(0xfff3f5f1);
-const surface = Color(0xffffffff);
-const surfaceVariant = Color(0xffeef2f0);
-const line = Color(0xffdce4dd);
-const success = Color(0xff287a55);
-const warning = Color(0xffb56c12);
-const danger = Color(0xffc83c3c);
-const offline = Color(0xff6e7371);
+const primary = Color(0xffc7f77c);
+const primaryContainer = Color(0xff293520);
+const onPrimary = Color(0xff18210e);
+const ink = Color(0xfff5f7f4);
+const muted = Color(0xffaab3ad);
+const background = Color(0xff0e1010);
+const surface = Color(0xff181b1a);
+const surfaceVariant = Color(0xff232725);
+const line = Color(0xff313833);
+const success = Color(0xffa8e887);
+const warning = Color(0xfff1bd77);
+const danger = Color(0xffff9290);
+const offline = Color(0xffaab3ad);
 
 abstract final class SafeSpace {
   static const xs = 4.0;
@@ -26,9 +26,9 @@ abstract final class SafeSpace {
 
 abstract final class SafeRadius {
   static const small = 12.0;
-  static const control = 10.0;
-  static const card = 14.0;
-  static const map = 16.0;
+  static const control = 14.0;
+  static const card = 20.0;
+  static const map = 22.0;
   static const sheet = 20.0;
   static const pill = 100.0;
 }
@@ -70,23 +70,28 @@ ThemeData familyTheme() {
     fontFamily: 'Inter',
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
-    colorScheme: ColorScheme.fromSeed(seedColor: primary).copyWith(
-      primary: primary,
-      onPrimary: onPrimary,
-      primaryContainer: primaryContainer,
-      onPrimaryContainer: primary,
-      surface: surface,
-      onSurface: ink,
-      onSurfaceVariant: muted,
-      surfaceContainerHighest: surfaceVariant,
-      outlineVariant: line,
-      error: danger,
-    ),
+    colorScheme:
+        ColorScheme.fromSeed(
+          seedColor: primary,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: primary,
+          onPrimary: onPrimary,
+          primaryContainer: primaryContainer,
+          onPrimaryContainer: primary,
+          surface: surface,
+          onSurface: ink,
+          onSurfaceVariant: muted,
+          surfaceContainerHighest: surfaceVariant,
+          outlineVariant: line,
+          error: danger,
+        ),
     scaffoldBackgroundColor: background,
     dividerColor: line,
     appBarTheme: const AppBarTheme(
       backgroundColor: background,
       scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
     ),
     navigationBarTheme: const NavigationBarThemeData(
       height: 70,
@@ -144,6 +149,13 @@ ThemeData familyTheme() {
   final type = base.textTheme;
   return base.copyWith(
     textTheme: type.copyWith(
+      displaySmall: type.displaySmall?.copyWith(
+        fontSize: 42,
+        height: 1.08,
+        letterSpacing: -1.7,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
       headlineMedium: type.headlineMedium?.copyWith(
         fontSize: 28,
         fontWeight: FontWeight.w600,
