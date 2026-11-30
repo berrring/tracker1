@@ -273,7 +273,7 @@ class _DemoMapState extends State<DemoMap> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(SafeRadius.map),
       child: ColoredBox(
-        color: const Color(0xff111b17),
+        color: mapBackground,
         child: LayoutBuilder(
           builder: (context, bounds) {
             final size = Size(bounds.maxWidth, bounds.maxHeight);
@@ -330,7 +330,7 @@ class _DemoMapState extends State<DemoMap> {
                                       width: 3,
                                     ),
                                     shape: BoxShape.circle,
-                                    color: Color(0xff17291c),
+                                    color: onPrimary,
                                     boxShadow: const [
                                       BoxShadow(
                                         color: Color(0x30000000),
@@ -463,7 +463,7 @@ class _MapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 360, size.height / 380);
-    final paint = Paint()..color = const Color(0xff111b17);
+    final paint = Paint()..color = mapBackground;
     canvas.drawRect(const Rect.fromLTWH(-80, -90, 520, 560), paint);
     canvas.save();
     canvas.translate(182, 174);
@@ -473,8 +473,8 @@ class _MapPainter extends CustomPainter {
         final x = col * 64.0;
         final y = row * 47.0;
         paint.color = (row + col) % 3 == 0
-            ? const Color(0xff192923)
-            : const Color(0xff1c2a26);
+            ? const Color(0xff1a2940)
+            : const Color(0xff1d2a40);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(x + 5, y + 5, 54, 37),
@@ -482,7 +482,7 @@ class _MapPainter extends CustomPainter {
           ),
           paint,
         );
-        paint.color = const Color(0xff26352e);
+        paint.color = const Color(0xff25364f);
         for (var unit = 0; unit < 3; unit++) {
           canvas.drawRRect(
             RRect.fromRectAndRadius(
@@ -500,7 +500,7 @@ class _MapPainter extends CustomPainter {
       }
     }
     paint
-      ..color = const Color(0xff34473d)
+      ..color = const Color(0xff344660)
       ..strokeWidth = 6;
     for (var i = -5; i < 7; i++) {
       canvas.drawLine(Offset(-370, i * 47), Offset(380, i * 47), paint);
@@ -514,7 +514,7 @@ class _MapPainter extends CustomPainter {
       ..lineTo(71, 127)
       ..quadraticBezierTo(40, 129, -20, 108)
       ..close();
-    paint.color = const Color(0xff20392a);
+    paint.color = const Color(0xff1e3546);
     canvas.drawPath(park, paint);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -530,7 +530,7 @@ class _MapPainter extends CustomPainter {
     paint
       ..style = PaintingStyle.stroke
       ..strokeWidth = 28
-      ..color = const Color(0xff254348);
+      ..color = const Color(0xff1d4264);
     canvas.drawPath(river, paint);
     final avenue = Path()
       ..moveTo(-80, 302)
@@ -538,22 +538,22 @@ class _MapPainter extends CustomPainter {
       ..cubicTo(260, 201, 319, 214, 430, 128);
     paint
       ..strokeWidth = 13
-      ..color = const Color(0xff273a32);
+      ..color = const Color(0xff28374f);
     canvas.drawPath(avenue, paint);
     paint
       ..strokeWidth = 9
-      ..color = const Color(0xff435648);
+      ..color = const Color(0xff4b5d7c);
     canvas.drawPath(avenue, paint);
     paint.style = PaintingStyle.fill;
     canvas.restore();
     for (final area in [?zone, ...additionalZones]) {
       final path = Path()
         ..addPolygon(area.outline.map(projection.project).toList(), true);
-      canvas.drawPath(path, Paint()..color = const Color(0x49448d2b));
+      canvas.drawPath(path, Paint()..color = const Color(0x3891afff));
       canvas.drawPath(
         path,
         Paint()
-          ..color = const Color(0xffc7f77c)
+          ..color = primary
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
@@ -569,7 +569,7 @@ class _MapPainter extends CustomPainter {
         text: TextSpan(
           text: labels[i],
           style: const TextStyle(
-            color: Color(0xffaabbb1),
+            color: Color(0xffaeb8cb),
             fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
@@ -595,13 +595,13 @@ class _MapPainter extends CustomPainter {
       canvas.drawCircle(
         center,
         radius,
-        Paint()..color = const Color(0x35448d2b),
+        Paint()..color = const Color(0x2991afff),
       );
       canvas.drawCircle(
         center,
         radius,
         Paint()
-          ..color = const Color(0xffa8e887)
+          ..color = primary
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );

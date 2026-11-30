@@ -1,3 +1,9 @@
+# Checkpoint 09 — Graphite Blue
+
+- Applied the selected background (#0D1016), cards (#181D28), map (#141F33), and accent (#91AFFF) to the shared theme, onboarding, interactive map, and illustrated fallback. Green continues to identify healthy tracker status.
+- Added a MapLibre style using OpenFreeMap vector tiles and fonts. Zone outlines and location markers use the blue accent. The optional 2GIS provider uses its own basemap and the new overlay colors.
+- Flutter analysis, 27 Flutter tests, and four map adapter tests passed. Built the Android debug APK for ARM64 and x86-64. Next, check the palette on an iPhone and the optional 2GIS provider with a configured key.
+
 # Checkpoint 08 — Dark map, saved places, and activity
 
 ## Completed

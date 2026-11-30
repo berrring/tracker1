@@ -1,18 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-const primary = Color(0xffc7f77c);
-const primaryContainer = Color(0xff293520);
-const onPrimary = Color(0xff18210e);
-const ink = Color(0xfff5f7f4);
-const muted = Color(0xffaab3ad);
-const background = Color(0xff0e1010);
-const surface = Color(0xff181b1a);
-const surfaceVariant = Color(0xff232725);
-const line = Color(0xff313833);
-const success = Color(0xffa8e887);
+const primary = Color(0xff91afff);
+const primaryContainer = Color(0xff263653);
+const onPrimary = Color(0xff111a30);
+const ink = Color(0xfff2f4fa);
+const muted = Color(0xffaeb8cb);
+const background = Color(0xff0d1016);
+const mapBackground = Color(0xff141f33);
+const surface = Color(0xff181d28);
+const surfaceVariant = Color(0xff222b3b);
+const line = Color(0xff323d52);
+const success = Color(0xff8bd2ad);
 const warning = Color(0xfff1bd77);
 const danger = Color(0xffff9290);
-const offline = Color(0xffaab3ad);
+const offline = Color(0xffaeb8cb);
 
 abstract final class SafeSpace {
   static const xs = 4.0;
