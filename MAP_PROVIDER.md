@@ -6,12 +6,14 @@ SafeTrack Family displays a fictional last-known position near central Bishkek. 
 
 | Platform | Primary | Fallback |
 | --- | --- | --- |
-| Web | 2GIS MapGL JS with an authorized browser key | MapLibre GL, then an illustrated map if the provider cannot initialize |
+| Web | MapLibre GL | Illustrated map if the provider cannot initialize |
 | Android and iOS | MapLibre Native through Flutter MapLibre GL | Illustrated map if the provider cannot initialize |
 
-The shared Flutter controls provide zoom and recentering. MapLibre uses the OpenFreeMap Positron style. The basemap contains public geography. Tracker positions and accuracy values are fictional. The 2GIS logo and legal links and the OpenFreeMap, OpenMapTiles and OpenStreetMap attribution remain visible. The **Open in Google Maps** action uses a key-free link to the fictional position, including when the embedded map fails. That separate service requires its own network access.
+The shared Flutter controls provide zoom and recentering. MapLibre uses the OpenFreeMap Dark style. The basemap contains public geography. Tracker positions and accuracy values are fictional. The 2GIS logo and legal links and the OpenFreeMap, OpenMapTiles and OpenStreetMap attribution remain visible. The **Open in Google Maps** action uses a key-free link to the fictional position, including when the embedded map fails. That separate service requires its own network access.
 
-## Configure a 2GIS web key
+## Configure the optional 2GIS web provider
+
+Opt in at build time with `--dart-define=SAFETRACK_MAPGL=true`. This alternate provider displays the primary zone.
 
 1. Sign in to 2GIS Platform Manager and obtain the browser access key for MapGL JS / Map Tiles API. The downloaded mobile SDK file named `dgissdk.key` is a different artifact. It stays outside SafeTrack.
 2. Confirm the demo subscription is active and authorized for your intended use. Configure allowed domains in the provider account where available. Use a browser-scoped key because MapGL necessarily sends it to the browser, where it can be inspected.

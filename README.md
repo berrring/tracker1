@@ -20,10 +20,11 @@ For a browser preview, run `flutter run -d chrome`. The prebuilt deployment bund
 
 ## Use SafeTrack
 
-- First-run onboarding explains the map and safe zone before choosing Parent or Child mode. You can switch modes later.
+- First-run onboarding explains the map and safe zone before choosing Parent or Child mode. The selected role stays on that installation.
 - Parent **Map** shows the last sample position, timestamp, accuracy, battery and connection. Tap **Open in Google Maps** to open the same sample point outside SafeTrack.
-- In **Places**, choose the center of the safe zone on the map, set the square’s side length and save. The status uses the most recent sample and reports when its accuracy overlaps the boundary.
+- In **Places**, name each place, choose its center on the map, and save the square. The status uses the most recent sample and reports when its accuracy overlaps the boundary.
 - In **Settings**, pair with a child’s phone or select **Tracker only** to try pairing from the parent’s phone. Use the sample code shown in the app and review access. Child mode has its own pairing and disconnect actions. These flows store the connection locally.
+- **Activity** shows fictional trips and counts distinct visit days per place over 7 or 14 days.
 - **Settings** also contains the language switch, notification preferences, tracker preview tools, family account access when configured, and the physical tracker’s USB wizard. Use the local serial utility on systems without Web Serial.
 - Mode, zone, connection, notification choices and language are saved on the device or in the browser. Push alerts and live tracker telemetry still require a backend integration.
 

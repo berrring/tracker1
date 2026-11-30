@@ -1,3 +1,24 @@
+# Checkpoint 08 — Dark map, saved places, and activity
+
+## Completed
+
+- Switched the default MapLibre basemap to OpenFreeMap Dark and recolored the illustrated fallback. Tracker battery has a charge meter and the connection status has a separate signal indicator.
+- Replaced the single zone slot with named places. Parents choose a map center, set the size, and save each place independently. Existing squares migrate into the list. Parents can reopen, edit, and delete each place.
+- Added parent Activity with 7 and 14 day views, fictional daily stops, and counts of distinct visit days per place. The activity data is separate from the current tracker sample.
+- Confirm the Parent or Child role during onboarding. Removed in-app role switching and restricted the family and hardware routes in Child mode. Parent Settings links to the existing family account, invitations, and member access management.
+- Added haptic feedback when saving a place on supported phones.
+
+## Verification
+
+- Flutter analysis, 27 Flutter tests, and four map adapter tests passed. Built the web release and an Android debug APK for ARM64 and x86-64. Installed the APK and launched SafeTrack on the Android emulator.
+
+## Known limits and next steps
+
+- Confirm the redesign on an iPhone. Install and exercise the Android build on a physical phone if available.
+- With an existing configured Supabase environment, sign in using fictional test accounts, create a family, accept an invite, and check access revocation. Family invitations remain in the recipient account inbox.
+- Before collecting live location, agree on a consent and authorization flow, enforce child and caregiver roles server side, and record tracker positions through an authenticated service. Apply short retention to history and check access revocation before switching Activity from fictional data.
+- Places and role are stored on the current installation. Live tracker charge, network telemetry, and automatic zone alerts require a connected device and backend.
+
 # Checkpoint 07 — Parent map and child connection
 
 ## Completed
@@ -6,6 +27,7 @@
 - The parent map shows a last-known sample location, its accuracy, tracker battery and connection. Settings retains family accounts when configured, USB diagnostics and tracker preview tools. Removed the mock event feed and family roster from the app.
 - Places saves an editable square with a map-picked center and a side length of 100–1,000 m. The app shows whether the last sample is inside, outside or too close to the boundary to tell at the reported accuracy.
 - Added the safe-zone overlay to MapLibre, 2GIS and the illustrated fallback. The Google Maps link opens the same sample coordinates independently of the embedded provider.
+- The Places map fits the entire square above the attribution. Switching modes dismisses pairing messages from the previous view.
 - Parent settings offers pairing with a child’s phone and tracker-only pairing from the parent’s phone. Both flows use a fictional code and access confirmation. The visible interface uses sample or test wording where needed.
 - Android, iOS, firmware and the existing checked-in deployment bundle were preserved. Flutter generates localization source from the ARBs during development and builds.
 
@@ -13,6 +35,7 @@
 
 - Flutter analysis, 27 Flutter tests and four MapGL adapter tests passed. Built an ARM64 Android debug APK and a Flutter Web release.
 - Chromium rendered onboarding and the mobile and desktop MapLibre views. Verified the Google Maps handoff, map-tap zone placement, tracker-only pairing, the separate child pairing flow, and child mode and connection after reload. Blocking the tile provider showed the illustrated fallback and kept the Google Maps link available.
+- Verified the source checkpoint `853fdccf7cb1815f6d8e2adf0483d0804d0e075c` on `checkpoint/07-parent-child` before the map and mode-switch refinements.
 
 ## Known issues and next steps
 

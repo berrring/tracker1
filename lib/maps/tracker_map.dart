@@ -127,11 +127,17 @@ class _TrackerMapState extends State<TrackerMap> {
     final sample = widget.sample;
     final point = MapPoint.demo(sample);
     final current = provider;
-    final zoom = switch (widget.zone?.sideMeters) {
-      null => 16.0,
-      <= 450 => 15.0,
-      _ => 14.0,
-    };
+    final zone = widget.zone;
+    final cameraCenter = widget.cameraCenter;
+    var zoom = zone == null ? 16.0 : 15.0;
+    if (zone != null && cameraCenter != null) {
+      // Fit the square in the compact Places map, above the provider attribution.
+      const equatorialMetersPerPixel = 78271.52;
+      final latitudeScale = math.cos(cameraCenter.latitude * math.pi / 180);
+      final scale =
+          160 * equatorialMetersPerPixel * latitudeScale / zone.sideMeters;
+      zoom = (math.log(scale) / math.ln2).clamp(3.0, 16.0);
+    }
     final map = current == _Provider.mapGl
         ? createMapGlSurface(
             point: point,

@@ -102,3 +102,44 @@ class SafeZone {
     return null;
   }
 }
+
+class SavedPlace {
+  const SavedPlace({required this.id, required this.name, required this.zone});
+
+  final String id;
+  final String name;
+  final SafeZone zone;
+
+  static String encodeAll(List<SavedPlace> places) => jsonEncode([
+    for (final place in places) [place.id, place.name, place.zone.encode()],
+  ]);
+
+  static List<SavedPlace> restore(String? value, String? legacyZone) {
+    if (value == null) {
+      final zone = SafeZone.decode(legacyZone);
+      return zone == null
+          ? []
+          : [SavedPlace(id: 'original', name: '', zone: zone)];
+    }
+    try {
+      final data = jsonDecode(value);
+      if (data is! List) return [];
+      final places = <String, SavedPlace>{};
+      for (final entry in data) {
+        if (entry case [
+          final String id,
+          final String name,
+          final String encoded,
+        ]) {
+          final zone = SafeZone.decode(encoded);
+          if (zone != null) {
+            places[id] = SavedPlace(id: id, name: name, zone: zone);
+          }
+        }
+      }
+      return places.values.toList();
+    } on FormatException {
+      return [];
+    }
+  }
+}
