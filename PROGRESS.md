@@ -1,3 +1,24 @@
+# Checkpoint 08 — Dark map, saved places, and activity
+
+## Completed
+
+- Switched the default MapLibre basemap to OpenFreeMap Dark and recolored the illustrated fallback. Tracker battery has a charge meter and the connection status has a separate signal indicator.
+- Replaced the single zone slot with named places. Parents choose a map center, set the size, and save each place independently. Existing squares migrate into the list. Parents can reopen, edit, and delete each place.
+- Added parent Activity with 7 and 14 day views, fictional daily stops, and counts of distinct visit days per place. The activity data is separate from the current tracker sample.
+- Confirm the Parent or Child role during onboarding. Removed in-app role switching and restricted the family and hardware routes in Child mode. Parent Settings links to the existing family account, invitations, and member access management.
+- Added haptic feedback when saving a place on supported phones.
+
+## Verification
+
+- Flutter analysis, 27 Flutter tests, and four map adapter tests passed. Built the web release and an Android debug APK for ARM64 and x86-64. Installed the APK and launched SafeTrack on the Android emulator.
+
+## Known limits and next steps
+
+- Confirm the redesign on an iPhone. Install and exercise the Android build on a physical phone if available.
+- With an existing configured Supabase environment, sign in using fictional test accounts, create a family, accept an invite, and check access revocation. Family invitations remain in the recipient account inbox.
+- Before collecting live location, agree on a consent and authorization flow, enforce child and caregiver roles server side, and record tracker positions through an authenticated service. Apply short retention to history and check access revocation before switching Activity from fictional data.
+- Places and role are stored on the current installation. Live tracker charge, network telemetry, and automatic zone alerts require a connected device and backend.
+
 # Checkpoint 07 — Parent map and child connection
 
 ## Completed

@@ -91,5 +91,29 @@
   "pairTracker": "Трекерди туташтыруу",
   "settingsDevice": "Трекер жана аккаунт",
   "settingsApp": "Колдонмонун жөндөөлөрү",
-  "previewHistory": "Аракеттердин үлгүсү"
+  "previewHistory": "Аракеттердин үлгүсү",
+  "savedPlaces": "Сакталган жерлер",
+  "savedPlacesHint": "Мектеп, спорт жана башка тааныш жерлер үчүн коопсуз аймак түзүңүз.",
+  "placeName": "Жердин аталышы",
+  "placeExample": "Мисалы, мектеп",
+  "placeNameRequired": "Жердин аталышын жазыңыз.",
+  "roleLocked": "Орнотууда тандалган роль ушул түзмөктө сакталат.",
+  "activityTitle": "Аракеттер",
+  "sampleActivity": "Каттам тарыхынын үлгүсү",
+  "sampleActivityHint": "Ойдон чыгарылган каттамдар SafeTrack жерлерге барууну кантип жыйынтыктарын көрсөтөт.",
+  "sevenDays": "7 күн",
+  "fourteenDays": "14 күн",
+  "recurringPlaces": "Ар бир жерге барган күндөр",
+  "placesVisited": "Аялдамалардын ирети",
+  "sampleHome": "Үй",
+  "sampleSchool": "Мектеп",
+  "sampleSports": "Спорт",
+  "historyDay": "{number}-күн",
+  "@historyDay": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }
