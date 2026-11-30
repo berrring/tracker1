@@ -269,5 +269,29 @@
   "pairTracker": "Pair tracker",
   "settingsDevice": "Tracker and account",
   "settingsApp": "App preferences",
-  "previewHistory": "Sample activity"
+  "previewHistory": "Sample activity",
+  "savedPlaces": "Saved places",
+  "savedPlacesHint": "Set a safe zone around school, sports, or another familiar place.",
+  "placeName": "Place name",
+  "placeExample": "For example, school",
+  "placeNameRequired": "Enter a name for this place.",
+  "roleLocked": "The role you choose during setup stays on this device.",
+  "activityTitle": "Activity",
+  "sampleActivity": "Sample travel history",
+  "sampleActivityHint": "These fictional trips show how SafeTrack summarizes places visited over time.",
+  "sevenDays": "7 days",
+  "fourteenDays": "14 days",
+  "recurringPlaces": "Days visited by place",
+  "placesVisited": "Stops in order",
+  "sampleHome": "Home",
+  "sampleSchool": "School",
+  "sampleSports": "Sports",
+  "historyDay": "Day {number}",
+  "@historyDay": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -20,6 +20,7 @@ class TrackerMap extends StatefulWidget {
     required this.interactive,
     required this.illustration,
     this.zone,
+    this.additionalZones = const [],
     this.cameraCenter,
     this.onPick,
   });
@@ -29,6 +30,7 @@ class TrackerMap extends StatefulWidget {
   final bool interactive;
   final Widget illustration;
   final SafeZone? zone;
+  final List<SafeZone> additionalZones;
   final MapPoint? cameraCenter;
   final ValueChanged<MapPoint>? onPick;
 
@@ -51,7 +53,9 @@ class _TrackerMapState extends State<TrackerMap> {
     provider = !widget.interactive
         ? _Provider.illustrated
         : kIsWeb
-        ? _Provider.mapGl
+        ? (const bool.fromEnvironment('SAFETRACK_MAPGL')
+              ? _Provider.mapGl
+              : _Provider.mapLibre)
         : mobile
         ? _Provider.mapLibre
         : _Provider.illustrated;
@@ -87,7 +91,9 @@ class _TrackerMapState extends State<TrackerMap> {
   @override
   void didUpdateWidget(covariant TrackerMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.sample != oldWidget.sample || widget.zone != oldWidget.zone) {
+    if (widget.sample != oldWidget.sample ||
+        widget.zone != oldWidget.zone ||
+        !listEquals(widget.additionalZones, oldWidget.additionalZones)) {
       actions = null;
       startTimeout();
     }
@@ -150,6 +156,7 @@ class _TrackerMapState extends State<TrackerMap> {
             onUnavailable: () => unavailable(current),
           )
         : _MapLibreSurface(
+            additionalZones: widget.additionalZones,
             point: point,
             accuracy: sample?.accuracy,
             zone: widget.zone,
@@ -166,7 +173,12 @@ class _TrackerMapState extends State<TrackerMap> {
         children: [
           const ColoredBox(color: Color(0xff262e28)),
           KeyedSubtree(
-            key: ValueKey((current, sample, widget.zone)),
+            key: ValueKey((
+              current,
+              sample,
+              widget.zone,
+              Object.hashAll(widget.additionalZones),
+            )),
             child: map,
           ),
           Positioned(
@@ -222,6 +234,7 @@ class _MapLibreSurface extends StatefulWidget {
     required this.point,
     required this.accuracy,
     required this.zone,
+    required this.additionalZones,
     required this.cameraCenter,
     required this.zoom,
     required this.onPick,
@@ -232,6 +245,7 @@ class _MapLibreSurface extends StatefulWidget {
   final MapPoint point;
   final int? accuracy;
   final SafeZone? zone;
+  final List<SafeZone> additionalZones;
   final MapPoint? cameraCenter;
   final double zoom;
   final ValueChanged<MapPoint>? onPick;
@@ -253,7 +267,10 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
 
   Future<void> loadAnnotations() async {
     try {
-      if (widget.zone case final zone?) {
+      for (final zone in [
+        if (widget.zone != null) widget.zone!,
+        ...widget.additionalZones,
+      ]) {
         final outline = [
           for (final point in zone.outline)
             ml.LatLng(point.latitude, point.longitude),
@@ -261,13 +278,13 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
         await controller.addFill(
           ml.FillOptions(
             geometry: [outline],
-            fillColor: '#448d2b',
+            fillColor: '#a8e887',
             fillOpacity: .22,
           ),
         );
         if (!mounted) return;
         await controller.addLine(
-          ml.LineOptions(geometry: outline, lineColor: '#286216', lineWidth: 2),
+          ml.LineOptions(geometry: outline, lineColor: '#c7f77c', lineWidth: 2),
         );
         if (!mounted) return;
       }
@@ -287,9 +304,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
                   ),
               ],
             ],
-            fillColor: '#17493b',
+            fillColor: '#a8e887',
             fillOpacity: .23,
-            fillOutlineColor: '#17493b',
+            fillOutlineColor: '#a8e887',
           ),
         );
         if (!mounted) return;
@@ -324,7 +341,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
 
   @override
   Widget build(BuildContext context) => ml.MapLibreMap(
-    styleString: 'https://tiles.openfreemap.org/styles/positron',
+    styleString: 'https://tiles.openfreemap.org/styles/dark',
     initialCameraPosition: ml.CameraPosition(
       target: cameraTarget,
       zoom: widget.zoom,

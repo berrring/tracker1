@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/design.dart';
@@ -9,115 +10,109 @@ import 'map_screen.dart';
 class PlacesScreen extends StatelessWidget {
   const PlacesScreen({
     super.key,
-    required this.zone,
+    required this.places,
     required this.repo,
     required this.interactiveMaps,
     required this.onSave,
   });
 
-  final SafeZone? zone;
+  final List<SavedPlace> places;
   final MockTrackerRepository repo;
   final bool interactiveMaps;
-  final ValueChanged<SafeZone?> onSave;
+  final ValueChanged<List<SavedPlace>> onSave;
 
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final saved = zone;
-    final sample = repo.location;
     return PageList(
       children: [
-        SectionHeading(s.safeZone, s.zoneEmpty),
-        if (saved != null) ...[
-          SizedBox(
-            height: 290,
-            child: TrackerMap(
-              sample: sample,
-              status: repo.status,
-              zone: saved,
-              cameraCenter: saved.center,
-              interactive: interactiveMaps,
-              illustration: DemoMap(
-                sample: sample,
-                status: repo.status,
-                zone: saved,
-                cameraCenter: saved.center,
-              ),
-            ),
-          ),
-          const SizedBox(height: SafeSpace.md),
-          Panel(
-            child: Metric(
-              Icons.crop_square_rounded,
-              [
-                '${saved.sideMeters} × ${saved.sideMeters} ${s.metersUnit}',
-                if (sample != null) locationTime(s, repo.status),
-              ].join(' · '),
-              zoneLabel(context, saved.positionOf(sample)),
-            ),
-          ),
-          const SizedBox(height: SafeSpace.md),
-          Text(s.zonePreviewNote),
-          const SizedBox(height: SafeSpace.lg),
-        ],
+        SectionHeading(s.savedPlaces, s.savedPlacesHint),
         FilledButton.icon(
-          onPressed: () async {
-            final updated = await Navigator.of(context).push<SafeZone>(
-              MaterialPageRoute(
-                builder: (_) => _ZoneEditor(
-                  initialZone: saved,
-                  sample: sample,
-                  status: repo.status,
-                  interactiveMaps: interactiveMaps,
-                ),
-              ),
-            );
-            if (context.mounted && updated != null) onSave(updated);
-          },
-          icon: Icon(saved == null ? Icons.add_rounded : Icons.edit_outlined),
-          label: Text(saved == null ? s.addZone : s.editZone),
+          onPressed: () => editPlace(context),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(s.addZone),
         ),
-        if (saved != null)
-          TextButton(
-            onPressed: () => _delete(context),
-            child: Text(s.deleteZone),
+        const SizedBox(height: SafeSpace.xl),
+        for (final place in places) ...[
+          Panel(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: primaryContainer,
+                foregroundColor: primary,
+                child: Icon(Icons.place_outlined),
+              ),
+              title: Text(place.name.isEmpty ? s.safeZone : place.name),
+              subtitle: Text(
+                zoneLabel(context, place.zone.positionOf(repo.location)),
+              ),
+              onTap: () => editPlace(context, place),
+              trailing: IconButton(
+                tooltip: s.deleteZone,
+                icon: const Icon(Icons.delete_outline_rounded),
+                onPressed: () => deletePlace(context, place),
+              ),
+            ),
           ),
+          const SizedBox(height: SafeSpace.sm),
+        ],
+        if (places.isNotEmpty) Text(s.zonePreviewNote),
       ],
     );
   }
 
-  Future<void> _delete(BuildContext context) async {
+  Future<void> editPlace(BuildContext context, [SavedPlace? place]) async {
+    final updated = await Navigator.of(context).push<SavedPlace>(
+      MaterialPageRoute(
+        builder: (_) => _ZoneEditor(
+          initialPlace: place,
+          sample: repo.location,
+          status: repo.status,
+          interactiveMaps: interactiveMaps,
+        ),
+      ),
+    );
+    if (!context.mounted || updated == null) return;
+    onSave([
+      for (final item in places) item.id == updated.id ? updated : item,
+      if (place == null) updated,
+    ]);
+  }
+
+  Future<void> deletePlace(BuildContext context, SavedPlace place) async {
     final s = context.strings;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialog) => AlertDialog(
         title: Text(s.deleteZone),
-        content: Text(s.deleteZonePrompt),
+        content: Text(place.name.isEmpty ? s.safeZone : place.name),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialog),
             child: Text(s.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialog, true),
             child: Text(s.deleteZone),
           ),
         ],
       ),
     );
-    if (context.mounted && confirmed == true) onSave(null);
+    if (context.mounted && confirmed == true) {
+      onSave(places.where((item) => item.id != place.id).toList());
+    }
   }
 }
 
 class _ZoneEditor extends StatefulWidget {
   const _ZoneEditor({
-    required this.initialZone,
+    required this.initialPlace,
     required this.sample,
     required this.status,
     required this.interactiveMaps,
   });
 
-  final SafeZone? initialZone;
+  final SavedPlace? initialPlace;
   final LocationSample? sample;
   final TrackerStatus status;
   final bool interactiveMaps;
@@ -128,8 +123,17 @@ class _ZoneEditor extends StatefulWidget {
 
 class _ZoneEditorState extends State<_ZoneEditor> {
   late MapPoint center =
-      widget.initialZone?.center ?? MapPoint.demo(widget.sample);
-  late int side = widget.initialZone?.sideMeters ?? SafeZone.defaultSide;
+      widget.initialPlace?.zone.center ?? MapPoint.demo(widget.sample);
+  late int side = widget.initialPlace?.zone.sideMeters ?? SafeZone.defaultSide;
+
+  late final name = TextEditingController(text: widget.initialPlace?.name);
+  late bool centerSelected = widget.initialPlace != null;
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,17 +141,57 @@ class _ZoneEditorState extends State<_ZoneEditor> {
     final zone = SafeZone(center: center, sideMeters: side);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.initialZone == null ? s.addZone : s.editZone),
+        title: Text(widget.initialPlace == null ? s.addZone : s.editZone),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(SafeSpace.lg),
+          child: FilledButton(
+            onPressed: !centerSelected
+                ? null
+                : () {
+                    final title = name.text.trim();
+                    if (title.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(s.placeNameRequired)),
+                      );
+                      return;
+                    }
+                    HapticFeedback.selectionClick();
+                    Navigator.pop(
+                      context,
+                      SavedPlace(
+                        id:
+                            widget.initialPlace?.id ??
+                            DateTime.now().microsecondsSinceEpoch.toString(),
+                        name: title,
+                        zone: zone,
+                      ),
+                    );
+                  },
+            child: Text(s.saveZone),
+          ),
+        ),
       ),
       body: SafeArea(
         child: PageList(
           children: [
+            TextField(
+              controller: name,
+              maxLength: 48,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: s.placeName,
+                hintText: s.placeExample,
+              ),
+            ),
+            const SizedBox(height: SafeSpace.md),
             SizedBox(
               height: 250,
               child: DemoMap(
                 sample: widget.sample,
                 status: widget.status,
-                zone: zone,
+                zone: centerSelected ? zone : null,
                 cameraCenter: center,
                 showControls: false,
               ),
@@ -159,7 +203,9 @@ class _ZoneEditorState extends State<_ZoneEditor> {
                 children: [
                   Text(s.zoneCenter, style: context.type.titleLarge),
                   Text(
-                    '${center.latitude.toStringAsFixed(5)}, ${center.longitude.toStringAsFixed(5)}',
+                    centerSelected
+                        ? '${center.latitude.toStringAsFixed(5)}, ${center.longitude.toStringAsFixed(5)}'
+                        : s.chooseOnMap,
                   ),
                   const SizedBox(height: SafeSpace.md),
                   OutlinedButton.icon(
@@ -169,8 +215,10 @@ class _ZoneEditorState extends State<_ZoneEditor> {
                   ),
                   if (widget.sample != null)
                     TextButton(
-                      onPressed: () =>
-                          setState(() => center = MapPoint.demo(widget.sample)),
+                      onPressed: () => setState(() {
+                        center = MapPoint.demo(widget.sample);
+                        centerSelected = true;
+                      }),
                       child: Text(s.useLastPosition),
                     ),
                   const Divider(height: SafeSpace.xl),
@@ -188,11 +236,6 @@ class _ZoneEditorState extends State<_ZoneEditor> {
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: SafeSpace.md),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, zone),
-              child: Text(s.saveZone),
             ),
           ],
         ),
@@ -245,6 +288,11 @@ class _ZoneEditorState extends State<_ZoneEditor> {
         },
       ),
     );
-    if (mounted && picked != null) setState(() => center = picked);
+    if (mounted && picked != null) {
+      setState(() {
+        center = picked;
+        centerSelected = true;
+      });
+    }
   }
 }
