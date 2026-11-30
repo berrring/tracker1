@@ -36,23 +36,15 @@ class _Mark extends CustomPainter {
     canvas.drawPath(
       route,
       Paint()
-        ..color = const Color(0xffbce5c2)
+        ..color = onPrimary
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 2.8,
     );
-    canvas.drawCircle(const Offset(29, 11), 4, Paint()..color = surface);
+    canvas.drawCircle(const Offset(29, 11), 4, Paint()..color = onPrimary);
     canvas.drawCircle(const Offset(29, 11), 1.5, Paint()..color = primary);
-    canvas.drawCircle(
-      const Offset(11, 20),
-      2.2,
-      Paint()..color = const Color(0xffbce5c2),
-    );
-    canvas.drawCircle(
-      const Offset(26, 26),
-      2.2,
-      Paint()..color = const Color(0xffbce5c2),
-    );
+    canvas.drawCircle(const Offset(11, 20), 2.2, Paint()..color = onPrimary);
+    canvas.drawCircle(const Offset(26, 26), 2.2, Paint()..color = onPrimary);
   }
 
   @override

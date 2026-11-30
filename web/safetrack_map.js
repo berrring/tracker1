@@ -35,11 +35,13 @@ window.safeTrackMapGl = (() => {
     });
   }
 
-  function mount(element, longitude, latitude, accuracy, onReady, onUnavailable) {
+  function mount(element, longitude, latitude, accuracy, onReady, onUnavailable,
+    outline, cameraCenter, onPick, initialZoom = 16) {
     let map;
     let observer;
     let disposed = false;
-    const center = [longitude, latitude];
+    const position = [longitude, latitude];
+    const center = cameraCenter ?? position;
     const dispose = () => {
       if (disposed) return;
       disposed = true;
@@ -60,18 +62,21 @@ window.safeTrackMapGl = (() => {
       // Flutter may invoke the view-created callback before DOM attachment.
       await new Promise(resolve => requestAnimationFrame(resolve));
       if (disposed) return;
-      map = new sdk.Map(element, {key, center, zoom: 16, zoomControl: false});
+      map = new sdk.Map(element, {key, center, zoom: initialZoom, zoomControl: false});
       observer = new ResizeObserver(() => map?.invalidateSize());
       observer.observe(element);
       map.on('error', fail);
+      if (onPick) map.on('click', event => onPick(...event.lngLat));
       map.once('styleload', () => {
         if (disposed) return;
         try {
+          if (outline) new sdk.Polygon(map, {coordinates: [outline],
+            color: '#448d2b38', strokeColor: '#286216', strokeWidth: 2});
           if (accuracy != null) {
-            new sdk.Circle(map, {coordinates: center, radius: accuracy,
+            new sdk.Circle(map, {coordinates: position, radius: accuracy,
               color: '#17493b35', strokeColor: '#17493b', strokeWidth: 1});
-            new sdk.CircleMarker(map, {coordinates: center, radius: 9,
-              color: '#17493b', strokeColor: '#ffffff', strokeWidth: 3});
+            new sdk.CircleMarker(map, {coordinates: position, radius: 9,
+              color: '#152218', strokeColor: '#c7f77c', strokeWidth: 3});
           }
           onReady(delta => map.setZoom(Math.min(19, Math.max(3, map.getZoom() + delta))),
             () => map.setCenter(center));

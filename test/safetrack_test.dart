@@ -1,18 +1,47 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:safetrack_family/app/app.dart';
+import 'package:safetrack_family/data/demo_store.dart';
 import 'package:safetrack_family/data/mock_tracker_repository.dart';
+import 'package:safetrack_family/data/safe_zone.dart';
+import 'package:safetrack_family/features/map_screen.dart';
+import 'package:safetrack_family/maps/tracker_map.dart';
 
-Future<void> openApp(WidgetTester tester, MockTrackerRepository repo) async {
-  await tester.binding.setSurfaceSize(const Size(420, 880));
+class _Store implements DemoStore {
+  _Store({String? mode = 'parent'}) {
+    if (mode != null) values['mode'] = mode;
+  }
+
+  final values = <String, String>{'language': 'en'};
+
+  @override
+  String? read(String key) => values[key];
+
+  @override
+  void write(String key, String value) => values[key] = value;
+}
+
+Future<void> _openApp(
+  WidgetTester tester, {
+  MockTrackerRepository? repo,
+  _Store? store,
+  Size size = const Size(420, 880),
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(SafeTrackApp(repository: repo));
+  await tester.pumpWidget(
+    SafeTrackApp(repository: repo, store: store ?? _Store()),
+  );
   await tester.pumpAndSettle();
 }
 
 Future<void> tap(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
   await tester.tap(target);
   await tester.pumpAndSettle();
 }
@@ -20,18 +49,45 @@ Future<void> tap(WidgetTester tester, Finder target) async {
 Finder nav(String label) =>
     find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
 
+Future<void> openTrackerTools(WidgetTester tester) async {
+  await tap(tester, nav('Settings'));
+  await tap(tester, find.text('Tracker preview tools'));
+}
+
+Future<void> enterPairingCode(WidgetTester tester) async {
+  await tester.enterText(
+    find.byType(TextField),
+    MockTrackerRepository.pairingCode,
+  );
+  await tap(tester, find.text('Continue'));
+}
+
 void main() {
-  testWidgets('wide screens leave room for the app title', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1280, 720);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const SafeTrackApp());
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSize(find.text('SafeTrack Family')).width,
-      greaterThan(160),
-    );
+  testWidgets('onboarding walks through location, zones and role selection', (
+    tester,
+  ) async {
+    final store = _Store(mode: null);
+    await _openApp(tester, store: store);
+
+    expect(find.text('Know where they are.'), findsOneWidget);
+    await tap(tester, find.text('Continue'));
+    expect(find.text('Set a safe zone.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Back'));
+    expect(find.text('Know where they are.'), findsOneWidget);
+    await tap(tester, find.text('Continue'));
+    await tap(tester, find.text('Continue'));
+    expect(find.text('Who’s using this device?'), findsOneWidget);
+    await tap(tester, find.text('Get started'));
+    expect(store.read('mode'), 'parent');
+    expect(nav('Map'), findsOneWidget);
+    expect(find.text('Sample location'), findsOneWidget);
+  });
+
+  testWidgets('desktop map and sidebar fit the available width', (
+    tester,
+  ) async {
+    await _openApp(tester, size: const Size(1280, 720));
+    expect(find.text('SafeTrack'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(
       tester.getSize(find.byKey(const ValueKey('desktop-sidebar'))).width,
@@ -43,81 +99,173 @@ void main() {
     );
   });
 
-  testWidgets('family and SOS details clarify sharing and simulation', (
+  testWidgets('parent map shows a sample position, battery and map handoff', (
     tester,
   ) async {
-    final repo = MockTrackerRepository();
-    await openApp(tester, repo);
-    await tap(tester, nav('Семья'));
-    await tap(tester, find.text('Тимур'));
-    expect(find.text('Доступ к геопозиции'), findsOneWidget);
-    expect(find.textContaining('После принятия приглашения'), findsOneWidget);
-    await tap(tester, find.text('Закрыть'));
-
-    await tap(tester, nav('События'));
-    await tester.scrollUntilVisible(
-      find.text('Тестовый SOS подтверждён'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tap(tester, find.text('Тестовый SOS подтверждён'));
-    expect(find.text('Детали события SOS'), findsOneWidget);
-    expect(find.textContaining('демонстрационный сценарий'), findsOneWidget);
-  });
-
-  testWidgets('system back returns to the map before leaving the shell', (
-    tester,
-  ) async {
-    await openApp(tester, MockTrackerRepository());
-    await tap(tester, nav('Устройство'));
-    expect(find.text('ST-DEMO-042'), findsOneWidget);
+    await _openApp(tester);
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(nav('Map'), findsOneWidget);
+    expect(nav('Places'), findsOneWidget);
+    expect(nav('Settings'), findsOneWidget);
+    expect(find.text('Last known location'), findsOneWidget);
+    expect(find.text('Today, 14:32 · ±18 m'), findsOneWidget);
+    expect(find.text('82%'), findsOneWidget);
+    expect(find.text('Online · LTE'), findsOneWidget);
+    expect(find.text('Open in Google Maps'), findsOneWidget);
+    await tap(tester, nav('Settings'));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Последние известные данные'), findsOneWidget);
+    expect(find.text('Last known location'), findsOneWidget);
   });
 
-  testWidgets('compact iOS layout keeps the tracker selector operable', (
+  testWidgets('tracker-only pairing validates and waits for access review', (
     tester,
   ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    try {
-      await tester.binding.setSurfaceSize(const Size(320, 650));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      tester.platformDispatcher.textScaleFactorTestValue = 1.8;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpWidget(const SafeTrackApp());
-      await tester.pumpAndSettle();
-      await tap(tester, find.text('Трекер Аяна'));
-      expect(find.text('Трекеры семьи'), findsOneWidget);
-      await tap(tester, find.text('Добавить устройство'));
-      expect(find.text('Демонстрационный код'), findsOneWidget);
-      expect(find.text(MockTrackerRepository.pairingCode), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    } finally {
-      debugDefaultTargetPlatformOverride = null;
-    }
+    final repo = MockTrackerRepository()..remove();
+    await _openApp(tester, repo: repo);
+    await tap(tester, find.text('Pair tracker'));
+    await tap(tester, find.text('Tracker only'));
+    await tap(tester, find.text('Continue'));
+    expect(find.text('Check the pairing code.'), findsOneWidget);
+    await enterPairingCode(tester);
+    expect(find.text('Review access'), findsOneWidget);
+    expect(repo.hasTracker, false);
+    await tap(tester, find.text('Confirm pairing'));
+    expect(repo.hasTracker, true);
+    expect(find.text('Last known location'), findsOneWidget);
   });
 
-  test(
-    'mock snapshots update deterministically and classify stale positions',
-    () {
-      final repo = MockTrackerRepository();
-      expect(repo.location?.isStale, false);
-      expect(repo.battery, 82);
-      repo.select(TrackerStatus.stale);
-      expect(repo.location?.isStale, true);
-      expect(repo.location?.accuracy, 32);
-      repo.select(TrackerStatus.lowBattery);
-      expect(repo.battery, 18);
-      repo.remove();
-      expect(repo.location, isNull);
-      expect(repo.pair('wrong'), false);
+  testWidgets('parent can also use the child-phone pairing flow', (
+    tester,
+  ) async {
+    final repo = MockTrackerRepository()..remove();
+    await _openApp(tester, repo: repo);
+    await tap(tester, find.text('Pair tracker'));
+    await tap(tester, find.text('With a child’s phone'));
+    await enterPairingCode(tester);
+    await tap(tester, find.text('Confirm pairing'));
+    expect(repo.hasTracker, true);
+  });
+
+  testWidgets(
+    'child connection hides the parent workspace and persists separately',
+    (tester) async {
+      final store = _Store(mode: 'child');
+      final repo = MockTrackerRepository()..remove();
+      await _openApp(tester, store: store, repo: repo);
+      expect(find.byType(TrackerMap), findsNothing);
+      expect(find.byType(NavigationBar), findsNothing);
+      await tap(tester, find.text('Connect to a parent'));
+      await enterPairingCode(tester);
+      expect(find.textContaining('A connected parent can see'), findsOneWidget);
+      await tap(tester, find.text('Confirm pairing'));
+      expect(find.text('Sample connection active'), findsOneWidget);
+      expect(store.read('childConnected'), 'true');
       expect(repo.hasTracker, false);
-      expect(repo.pair(' demo-042 '), true);
-      expect(repo.status, TrackerStatus.fresh);
-      repo.dispose();
+
+      await tester.pumpWidget(const SizedBox());
+      await _openApp(tester, store: store, repo: repo);
+      expect(find.text('Sample connection active'), findsOneWidget);
+      await tap(tester, find.text('Disconnect'));
+      expect(store.read('childConnected'), 'false');
+      await tap(tester, find.text('Switch mode'));
+      await tap(tester, find.text('Parent'));
+      await tap(tester, find.text('Get started'));
+      expect(store.read('mode'), 'parent');
+      expect(find.text('No paired tracker'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'map-picked square saves, appears on parent map and can be removed',
+    (tester) async {
+      final store = _Store();
+      await _openApp(tester, store: store);
+      await tap(tester, nav('Places'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Set safe zone'));
+      await tap(tester, find.widgetWithText(OutlinedButton, 'Choose on map'));
+      final map = find.byType(DemoMap).last;
+      final selected = tester.getCenter(map) + const Offset(22, 20);
+      await tester.tapAt(selected);
+      await tester.pumpAndSettle();
+      expect(find.byType(Slider), findsOneWidget);
+      await tap(tester, find.text('Save zone'));
+
+      final zone = SafeZone.decode(store.read('zone'));
+      expect(zone, isNotNull);
+      expect(
+        zone!.center.latitude,
+        isNot(MapPoint.demo(MockTrackerRepository().location).latitude),
+      );
+      expect(zone.sideMeters, 400);
+      expect(
+        tester.widget<TrackerMap>(find.byType(TrackerMap)).zone,
+        isNotNull,
+      );
+      await tap(tester, nav('Map'));
+      expect(
+        tester.widget<TrackerMap>(find.byType(TrackerMap)).zone,
+        zoneMatcher(zone),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await _openApp(tester, store: store);
+      expect(
+        tester.widget<TrackerMap>(find.byType(TrackerMap)).zone,
+        zoneMatcher(zone),
+      );
+      await tap(tester, nav('Places'));
+      await tap(tester, find.text('Remove safe zone'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Remove safe zone'));
+      expect(SafeZone.decode(store.read('zone')), isNull);
+    },
+  );
+
+  test('zone geometry handles inside, edge, outside and missing accuracy samples', () {
+    const sample = LocationSample(.52, .44, 18, Duration.zero);
+    final point = MapPoint.demo(sample);
+    final inside = SafeZone(center: point, sideMeters: 400);
+    final edge = SafeZone(
+      center: MapPoint(point.latitude + .0018, point.longitude),
+      sideMeters: 400,
+    );
+    final outside = SafeZone(
+      center: MapPoint(point.latitude + .004, point.longitude),
+      sideMeters: 400,
+    );
+    expect(inside.positionOf(sample), ZonePosition.inside);
+    expect(edge.positionOf(sample), ZonePosition.boundary);
+    expect(outside.positionOf(sample), ZonePosition.outside);
+    expect(inside.positionOf(null), ZonePosition.unknown);
+    expect(inside.outline.length, 5);
+    expect(SafeZone.decode('[0,0,99]'), isNull);
+    expect(point.googleMapsUrl.queryParameters, {
+      'api': '1',
+      'query':
+          '${point.latitude.toStringAsFixed(6)},${point.longitude.toStringAsFixed(6)}',
+    });
+  });
+
+  test('mock snapshots classify stale positions and accept normalized pairing codes', () {
+    final repo = MockTrackerRepository();
+    expect(repo.location?.isStale, false);
+    expect(repo.battery, 82);
+    repo.select(TrackerStatus.stale);
+    expect(repo.location?.isStale, true);
+    expect(repo.location?.accuracy, 32);
+    repo.select(TrackerStatus.lowBattery);
+    expect(repo.battery, 18);
+    repo.remove();
+    expect(repo.location, isNull);
+    expect(repo.pair('wrong'), false);
+    expect(repo.hasTracker, false);
+    expect(
+      repo.pair(' ${MockTrackerRepository.pairingCode.toLowerCase()} '),
+      true,
+    );
+    expect(repo.status, TrackerStatus.fresh);
+    repo.dispose();
+  });
 
   test('loss of connectivity during SOS prevents acknowledgement', () {
     final repo = MockTrackerRepository();
@@ -129,129 +277,80 @@ void main() {
     repo.dispose();
   });
 
-  testWidgets('initial map reports last position and tabs expose key content', (
-    tester,
-  ) async {
-    await openApp(tester, MockTrackerRepository());
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
-    expect(find.widgetWithText(NavigationDestination, 'Карта'), findsOneWidget);
-    for (final label in ['Сегодня, 14:32', '±18 м', '82%', 'В сети · LTE']) {
-      expect(find.text(label), findsOneWidget);
-    }
-    await tap(tester, nav('События'));
-    expect(find.text('Координаты обновлены'), findsOneWidget);
-    await tap(tester, nav('Семья'));
-    for (final role in [
-      'Владелец семьи',
-      'Доверенный взрослый',
-      'Ребёнок / носитель трекера',
-    ]) {
-      expect(find.text(role), findsOneWidget);
-    }
-    await tap(tester, nav('Устройство'));
-    expect(find.text('ST-DEMO-042'), findsOneWidget);
-  });
+  testWidgets(
+    'tracker preview controls update connectivity and preserve SOS behavior',
+    (tester) async {
+      final repo = MockTrackerRepository();
+      await _openApp(tester, repo: repo);
+      await openTrackerTools(tester);
+      expect(find.text(MockTrackerRepository.trackerId), findsOneWidget);
+      await tap(tester, find.byType(DropdownButtonFormField<TrackerStatus>));
+      await tap(tester, find.text('Offline').last);
+      expect(repo.status, TrackerStatus.offline);
+      await tap(tester, find.text('Test SOS'));
+      await tap(tester, find.text('Start SOS test'));
+      expect(find.text('SOS unconfirmed.'), findsOneWidget);
+      expect(find.text('SOS test acknowledged'), findsNothing);
+      await tap(tester, find.text('Close'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(tester, nav('Map'));
+      expect(find.text('Today, 14:20 · ±24 m'), findsOneWidget);
+    },
+  );
 
-  testWidgets('device menu drives the offline map and offline SOS result', (
-    tester,
-  ) async {
-    final repo = MockTrackerRepository();
-    await openApp(tester, repo);
-    await tap(tester, nav('Устройство'));
-    await tap(tester, find.byType(DropdownButtonFormField<TrackerStatus>));
-    await tap(tester, find.text('Нет связи').last);
-    expect(repo.status, TrackerStatus.offline);
-    await tap(tester, nav('Карта'));
-    expect(find.text('Сегодня, 14:20'), findsOneWidget);
-    await tap(tester, nav('Устройство'));
-    await tap(tester, find.text('Тестовый SOS'));
-    expect(
-      find.text(
-        'Это демонстрационный сценарий. Реальный сигнал никому не отправляется.',
-      ),
-      findsOneWidget,
-    );
-    await tap(tester, find.text('Запустить демонстрацию SOS'));
-    expect(
-      find.text('Последняя связь с устройством: 12 мин назад.'),
-      findsOneWidget,
-    );
-    expect(find.text('SOS не подтверждён.'), findsOneWidget);
-    expect(
-      find.text('Нет данных, подтверждающих доставку сигнала.'),
-      findsOneWidget,
-    );
-    expect(find.text('Демо-SOS подтверждён'), findsNothing);
-  });
-
-  testWidgets('connected SOS shows timed progress and explicit simulation', (
-    tester,
-  ) async {
-    await openApp(tester, MockTrackerRepository());
-    await tap(tester, nav('Устройство'));
-    await tap(tester, find.text('Тестовый SOS'));
-    await tester.tap(find.text('Запустить демонстрацию SOS'));
+  testWidgets('connected SOS shows timed test feedback', (tester) async {
+    await _openApp(tester);
+    await openTrackerTools(tester);
+    await tap(tester, find.text('Test SOS'));
+    await tester.tap(find.text('Start SOS test'));
     await tester.pump();
-    expect(find.text('Подготовка'), findsOneWidget);
+    expect(find.text('Preparing'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 750));
-    expect(find.text('Отправка'), findsOneWidget);
+    expect(find.text('Sending'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 750));
     await tester.pumpAndSettle();
-    expect(find.text('Демо-SOS подтверждён'), findsOneWidget);
+    expect(find.text('SOS test acknowledged'), findsOneWidget);
     expect(
       find.text(
-        'Это только симуляция интерфейса. Реальное сообщение не отправлялось.',
+        'This is a simulation of the interface. No real message was sent.',
       ),
       findsOneWidget,
     );
   });
 
   testWidgets(
-    'pairing validates the code and changes state only after access review',
+    'loading, empty, unavailable and error remain visible on the map',
     (tester) async {
-      final repo = MockTrackerRepository()..remove();
-      await openApp(tester, repo);
-      await tap(tester, find.text('Добавить устройство'));
-      await tap(tester, find.text('Продолжить'));
-      expect(find.text('Проверьте демонстрационный код.'), findsOneWidget);
-      await tester.enterText(
-        find.byType(TextField),
-        MockTrackerRepository.pairingCode,
-      );
-      await tap(tester, find.text('Продолжить'));
-      expect(find.text('Проверьте права доступа'), findsOneWidget);
-      expect(find.textContaining('Тимур получит доступ'), findsOneWidget);
-      expect(repo.hasTracker, false);
-      await tap(tester, find.text('Подтвердить подключение'));
-      expect(repo.hasTracker, true);
+      final repo = MockTrackerRepository();
+      await _openApp(tester, repo: repo);
+      for (final (state, label) in [
+        (TrackerStatus.loading, 'Loading data'),
+        (TrackerStatus.empty, 'No paired tracker'),
+        (TrackerStatus.unavailable, 'Location unavailable'),
+        (TrackerStatus.error, 'Couldn’t load data'),
+      ]) {
+        repo.select(state);
+        await tester.pump();
+        expect(find.text(label), findsWidgets);
+      }
+      await tap(tester, find.text('Try again'));
+      expect(find.text('Today, 14:32 · ±18 m'), findsOneWidget);
     },
   );
 
-  testWidgets('loading, empty, unavailable and error have visible fallbacks', (
+  testWidgets('settings persist preferences and switch language', (
     tester,
   ) async {
-    final repo = MockTrackerRepository();
-    await openApp(tester, repo);
-    for (final (state, label) in [
-      (TrackerStatus.loading, 'Загрузка данных'),
-      (TrackerStatus.empty, 'Трекер не подключён'),
-      (TrackerStatus.unavailable, 'Позиция недоступна'),
-      (TrackerStatus.error, 'Не удалось загрузить данные'),
-    ]) {
-      repo.select(state);
-      await tester.pump();
-      expect(find.text(label), findsWidgets);
-    }
-    await tap(tester, find.text('Повторить'));
-    expect(find.text('±18 м'), findsOneWidget);
-  });
-
-  testWidgets('locale switch updates content and navigation', (tester) async {
-    await openApp(tester, MockTrackerRepository());
-    await tap(tester, find.byTooltip('Язык интерфейса'));
-    await tap(tester, find.text('English'));
-    expect(find.text('Last known location'), findsOneWidget);
-    expect(nav('Device'), findsOneWidget);
+    final store = _Store();
+    await _openApp(tester, store: store);
+    await tap(tester, nav('Settings'));
+    await tap(tester, find.text('Low battery'));
+    expect(MockTrackerRepository(store: store).notifyBattery, false);
+    await tap(tester, find.byTooltip('App language'));
+    await tap(tester, find.text('Русский'));
+    expect(nav('Карта'), findsOneWidget);
+    expect(store.read('language'), 'ru');
   });
 
   testWidgets(
@@ -259,8 +358,8 @@ void main() {
     (tester) async {
       final semantics = tester.ensureSemantics();
       try {
-        await openApp(tester, MockTrackerRepository());
-        expect(find.byTooltip('На последнее местоположение'), findsOneWidget);
+        await _openApp(tester);
+        expect(find.byTooltip('Center on last location'), findsOneWidget);
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -270,18 +369,31 @@ void main() {
     },
   );
 
-  testWidgets('large text preserves layout on a compact screen', (
+  testWidgets('compact large text preserves onboarding and parent layout', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(360, 740));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(const SafeTrackApp());
-    await tester.pumpAndSettle();
-    for (final label in ['События', 'Семья', 'Устройство', 'Карта']) {
+    await _openApp(
+      tester,
+      store: _Store(mode: null),
+      size: const Size(320, 650),
+    );
+    for (var step = 0; step < 2; step++) {
+      await tester.scrollUntilVisible(find.text('Continue'), 180);
+      await tap(tester, find.text('Continue'));
+    }
+    await tester.scrollUntilVisible(find.text('Get started'), 180);
+    await tap(tester, find.text('Get started'));
+    for (final label in ['Places', 'Settings', 'Map']) {
       await tap(tester, nav(label));
       expect(tester.takeException(), isNull);
     }
   });
 }
+
+Matcher zoneMatcher(SafeZone zone) => isA<SafeZone>().having(
+  (restored) => restored.encode(),
+  'stored square',
+  zone.encode(),
+);

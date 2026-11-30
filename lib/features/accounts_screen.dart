@@ -25,7 +25,7 @@ class AccountsScreen extends StatelessWidget {
                 children: [
                   SectionHeading(
                     'Account service unavailable',
-                    'The local demo is available.',
+                    'Sample tracker readings are available on this device.',
                   ),
                 ],
               )

@@ -5,13 +5,15 @@ const assert = require('node:assert/strict');
 
 const script = readFileSync('web/safetrack_map.js', 'utf8');
 
-function createSandbox({key, failLoading = false, invalid = false}) {
+function createSandbox({key, failLoading = false, invalid = false, outline, cameraCenter, onPick, zoom}) {
   const record = {scripts: 0, destroyed: 0, radius: null};
   const window = {
     mapgl: {
       Map: class {
+        constructor(_element, options) { record.options = options; }
         on(event, callback) {
           if (event === 'error' && invalid) queueMicrotask(callback);
+          if (event === 'click') record.pick = callback;
         }
         once(event, callback) {
           if (event === 'styleload' && !invalid) queueMicrotask(callback);
@@ -26,6 +28,9 @@ function createSandbox({key, failLoading = false, invalid = false}) {
         constructor(_map, options) { record.radius = options.radius; }
       },
       CircleMarker: class {},
+      Polygon: class {
+        constructor(_map, options) { record.outline = options.coordinates[0]; }
+      },
     },
   };
   runInNewContext(script, {
@@ -48,7 +53,8 @@ function createSandbox({key, failLoading = false, invalid = false}) {
   let dispose;
   const result = new Promise(resolve => {
     dispose = window.safeTrackMapGl.mount({}, 74.6, 42.8, 18,
-      (zoom, recenter) => resolve({zoom, recenter}), () => resolve(null));
+      (zoom, recenter) => resolve({zoom, recenter}), () => resolve(null),
+      outline, cameraCenter, onPick, zoom);
   });
   return {record, result, dispose};
 }
@@ -79,4 +85,22 @@ test('shared controls and accuracy reach the MapGL renderer', async () => {
   assert.deepEqual(valid.record.center, [74.6, 42.8]);
   valid.dispose();
   assert.equal(valid.record.destroyed, 1);
+});
+
+test('safe zone geometry and map picking reach the MapGL renderer', async () => {
+  const outline = [[74.599, 42.799], [74.601, 42.799], [74.601, 42.801],
+    [74.599, 42.801], [74.599, 42.799]];
+  const cameraCenter = [74.600, 42.800];
+  let selected;
+  const {record, result, dispose} = createSandbox({key: 'synthetic-web-fixture',
+    outline, cameraCenter, onPick: (...point) => selected = point, zoom: 15});
+
+  const {recenter} = await result;
+  assert.deepEqual(record.outline, outline);
+  assert.equal(record.options.zoom, 15);
+  recenter();
+  assert.deepEqual(record.center, cameraCenter);
+  record.pick({lngLat: [74.601, 42.800]});
+  assert.deepEqual(selected, [74.601, 42.800]);
+  dispose();
 });

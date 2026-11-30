@@ -1,3 +1,26 @@
+# Checkpoint 07 — Parent map and child connection
+
+## Completed
+
+- Added three onboarding pages and persistent Parent and Child modes. The parent workspace has Map, Places and Settings. The child view has pairing and disconnect controls.
+- The parent map shows a last-known sample location, its accuracy, tracker battery and connection. Settings retains family accounts when configured, USB diagnostics and tracker preview tools. Removed the mock event feed and family roster from the app.
+- Places saves an editable square with a map-picked center and a side length of 100–1,000 m. The app shows whether the last sample is inside, outside or too close to the boundary to tell at the reported accuracy.
+- Added the safe-zone overlay to MapLibre, 2GIS and the illustrated fallback. The Google Maps link opens the same sample coordinates independently of the embedded provider.
+- Parent settings offers pairing with a child’s phone and tracker-only pairing from the parent’s phone. Both flows use a fictional code and access confirmation. The visible interface uses sample or test wording where needed.
+- Android, iOS, firmware and the existing checked-in deployment bundle were preserved. Flutter generates localization source from the ARBs during development and builds.
+
+## Verification
+
+- Flutter analysis, 27 Flutter tests and four MapGL adapter tests passed. Built an ARM64 Android debug APK and a Flutter Web release.
+- Chromium rendered onboarding and the mobile and desktop MapLibre views. Verified the Google Maps handoff, map-tap zone placement, tracker-only pairing, the separate child pairing flow, and child mode and connection after reload. Blocking the tile provider showed the illustrated fallback and kept the Google Maps link available.
+
+## Known issues and next steps
+
+1. Test the APK on a connected Android device and run an iOS build on macOS. Test 2GIS in a browser with an authorized, browser-scoped key supplied outside Git.
+2. Verify the physical tracker revision and run bench USB checks from HARDWARE_SETUP.md. Specify an authenticated provisioning path and add firmware telemetry for coordinates, battery and connection. Connect the existing family device tables to the provisioning and telemetry service, then verify that access is limited to paired family accounts.
+3. Add server-side zone checks and notification delivery after live telemetry is available. Verify stale and missing positions, boundary accuracy, disconnects and revocation before relying on alerts.
+4. After a deployment bundle is requested, rebuild `build/web`, prepare `public/` with `tools/prepare_public.py`, and verify the served revision.
+
 # Checkpoint 06 — Supabase family accounts
 
 - Authenticated Supabase MCP inspection confirmed an empty public schema. The security advisor flagged API execution grants for the existing RLS event trigger helper.

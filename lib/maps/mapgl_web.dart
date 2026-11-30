@@ -14,16 +14,28 @@ external JSFunction _mount(
   JSNumber? accuracy,
   JSFunction onReady,
   JSFunction onUnavailable,
+  JSArray<JSArray<JSNumber>>? outline,
+  JSArray<JSNumber>? cameraCenter,
+  JSFunction? onPick,
+  JSNumber initialZoom,
 );
 
 Widget createMapGlSurface({
   required MapPoint point,
   required int? accuracy,
+  required SafeZone? zone,
+  required MapPoint? cameraCenter,
+  required double zoom,
+  required ValueChanged<MapPoint>? onPick,
   required ValueChanged<MapActions> onReady,
   required VoidCallback onUnavailable,
 }) => _MapGlSurface(
   point: point,
   accuracy: accuracy,
+  zone: zone,
+  cameraCenter: cameraCenter,
+  zoom: zoom,
+  onPick: onPick,
   onReady: onReady,
   onUnavailable: onUnavailable,
 );
@@ -32,12 +44,20 @@ class _MapGlSurface extends StatefulWidget {
   const _MapGlSurface({
     required this.point,
     required this.accuracy,
+    required this.zone,
+    required this.cameraCenter,
+    required this.zoom,
+    required this.onPick,
     required this.onReady,
     required this.onUnavailable,
   });
 
   final MapPoint point;
   final int? accuracy;
+  final SafeZone? zone;
+  final MapPoint? cameraCenter;
+  final double zoom;
+  final ValueChanged<MapPoint>? onPick;
   final ValueChanged<MapActions> onReady;
   final VoidCallback onUnavailable;
 
@@ -54,6 +74,9 @@ class _MapGlSurfaceState extends State<_MapGlSurface> {
       ..style.height = '100%',
   );
   JSFunction? disposeMap;
+
+  JSArray<JSNumber> coordinates(MapPoint point) =>
+      [point.longitude.toJS, point.latitude.toJS].toJS;
 
   void attach(int id) {
     try {
@@ -74,6 +97,18 @@ class _MapGlSurfaceState extends State<_MapGlSurface> {
         (() {
           if (mounted) widget.onUnavailable();
         }).toJS,
+        widget.zone?.outline.map(coordinates).toList().toJS,
+        widget.cameraCenter == null ? null : coordinates(widget.cameraCenter!),
+        widget.onPick == null
+            ? null
+            : ((JSNumber longitude, JSNumber latitude) {
+                final point = MapPoint(
+                  latitude.toDartDouble,
+                  longitude.toDartDouble,
+                );
+                if (mounted && point.isValid) widget.onPick!(point);
+              }).toJS,
+        widget.zoom.toJS,
       );
     } catch (_) {
       if (mounted) widget.onUnavailable();

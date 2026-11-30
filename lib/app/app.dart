@@ -4,11 +4,14 @@ import '../data/account_repository.dart';
 import '../data/demo_store.dart';
 import '../data/family_repository.dart';
 import '../data/mock_tracker_repository.dart';
+import '../data/safe_zone.dart';
 import '../features/accounts_screen.dart';
-import '../features/device_sos.dart';
-import '../features/family_events.dart';
 import '../features/hardware_setup.dart';
 import '../features/map_screen.dart';
+import '../features/onboarding.dart';
+import '../features/pairing.dart';
+import '../features/places_screen.dart';
+import '../features/settings_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'brand_mark.dart';
 import 'design.dart';
@@ -17,11 +20,13 @@ class SafeTrackApp extends StatefulWidget {
   const SafeTrackApp({
     super.key,
     this.repository,
+    this.store,
     this.interactiveMaps = false,
     this.accounts,
     this.families,
   });
   final MockTrackerRepository? repository;
+  final DemoStore? store;
   final bool interactiveMaps;
   final AccountRepository? accounts;
   final FamilyRepository? families;
@@ -33,7 +38,7 @@ class SafeTrackApp extends StatefulWidget {
 class _SafeTrackAppState extends State<SafeTrackApp> {
   final navigation = GlobalKey<NavigatorState>();
   bool accountOpen = false;
-  final store = browserDemoStore();
+  late final store = widget.store ?? browserDemoStore();
   late final repo = widget.repository ?? MockTrackerRepository(store: store);
   late Locale locale = switch (store.read('language')) {
     'en' => const Locale('en'),
@@ -45,6 +50,7 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   void initState() {
     super.initState();
     widget.accounts?.addListener(openRecovery);
+    openRecovery();
   }
 
   void openRecovery() {
@@ -88,10 +94,11 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
         ),
       ),
     },
-    home: _Shell(
-      accountsEnabled: widget.accounts != null,
-      interactiveMaps: widget.interactiveMaps,
+    home: _ModeHome(
+      store: store,
       repo: repo,
+      interactiveMaps: widget.interactiveMaps,
+      accountsEnabled: widget.accounts != null,
       locale: locale,
       setLocale: (value) {
         store.write('language', value.languageCode);
@@ -127,33 +134,70 @@ class _AccountRouteState extends State<_AccountRoute> {
   Widget build(BuildContext context) => widget.child;
 }
 
-class _Shell extends StatefulWidget {
-  const _Shell({
+class _ModeHome extends StatefulWidget {
+  const _ModeHome({
+    required this.store,
     required this.repo,
-    required this.accountsEnabled,
     required this.interactiveMaps,
+    required this.accountsEnabled,
     required this.locale,
     required this.setLocale,
   });
+
+  final DemoStore store;
   final MockTrackerRepository repo;
-  final bool accountsEnabled;
   final bool interactiveMaps;
+  final bool accountsEnabled;
   final Locale locale;
   final ValueChanged<Locale> setLocale;
 
   @override
-  State<_Shell> createState() => _ShellState();
+  State<_ModeHome> createState() => _ModeHomeState();
 }
 
-class _ShellState extends State<_Shell> {
-  int tab = 0;
+class _ModeHomeState extends State<_ModeHome> {
+  late AppMode? mode = switch (widget.store.read('mode')) {
+    'parent' => AppMode.parent,
+    'child' => AppMode.child,
+    _ => null,
+  };
+  late SafeZone? zone = SafeZone.decode(widget.store.read('zone'));
+  late bool childConnected = widget.store.read('childConnected') == 'true';
+  bool choosingMode = false;
 
-  Future<void> pair() async {
-    final paired = await showDialog<bool>(
+  void setMode(AppMode value) {
+    widget.store.write('mode', value.name);
+    setState(() {
+      mode = value;
+      choosingMode = false;
+    });
+  }
+
+  void saveZone(SafeZone? value) {
+    widget.store.write('zone', value?.encode() ?? '');
+    setState(() => zone = value);
+  }
+
+  void setChildConnection(bool value) {
+    widget.store.write('childConnected', value.toString());
+    setState(() => childConnected = value);
+  }
+
+  void switchMode() => setState(() => choosingMode = true);
+
+  Future<void> pair({required bool child}) async {
+    final method = child
+        ? PairingMethod.fromParent
+        : await choosePairingMethod(context);
+    if (!mounted || method == null) return;
+    final code = await showDialog<String>(
       context: context,
-      builder: (_) => PairingDialog(repo: widget.repo),
+      builder: (_) => PairingDialog(method: method),
     );
-    if (paired == true && mounted) {
+    if (!mounted || code == null) return;
+    if (child) {
+      setChildConnection(true);
+    } else if (widget.repo.pair(code)) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.strings.paired)));
     }
@@ -162,36 +206,7 @@ class _ShellState extends State<_Shell> {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final repo = widget.repo;
-    final labels = [s.map, s.events, s.family, s.device];
-    const icons = [
-      Icons.map_outlined,
-      Icons.notifications_none_rounded,
-      Icons.people_outline_rounded,
-      SafeIcons.tracker,
-    ];
-    final wide =
-        MediaQuery.sizeOf(context).width >= SafeLayout.desktopBreakpoint;
-    final screen = ListenableBuilder(
-      listenable: repo,
-      builder: (context, _) => switch (tab) {
-        0 => MapScreen(
-          repo: repo,
-          onPair: pair,
-          interactiveMaps: widget.interactiveMaps,
-          onOpenDevice: () => setState(() => tab = 3),
-        ),
-        1 => EventsScreen(repo: repo),
-        2 => FamilyScreen(
-          onPair: pair,
-          onAccount: widget.accountsEnabled
-              ? () => Navigator.of(context).pushNamed('/account')
-              : null,
-        ),
-        _ => DeviceScreen(repo: repo, onPair: pair),
-      },
-    );
-    final localeMenu = PopupMenuButton<Locale>(
+    final languageMenu = PopupMenuButton<Locale>(
       tooltip: s.language,
       initialValue: widget.locale,
       onSelected: widget.setLocale,
@@ -202,101 +217,179 @@ class _ShellState extends State<_Shell> {
         PopupMenuItem(value: const Locale('ky'), child: Text(s.kyrgyz)),
       ],
     );
+    if (mode == null || choosingMode) {
+      return Onboarding(
+        initialMode: mode,
+        onComplete: setMode,
+        onCancel: choosingMode
+            ? () => setState(() => choosingMode = false)
+            : null,
+        languageMenu: languageMenu,
+      );
+    }
+    if (mode == AppMode.child) {
+      return ChildConnectionScreen(
+        connected: childConnected,
+        onConnect: () => pair(child: true),
+        onDisconnect: () => setChildConnection(false),
+        onSwitchMode: switchMode,
+        languageMenu: languageMenu,
+      );
+    }
+    return _ParentShell(
+      repo: widget.repo,
+      zone: zone,
+      onSaveZone: saveZone,
+      interactiveMaps: widget.interactiveMaps,
+      accountsEnabled: widget.accountsEnabled,
+      onSwitchMode: switchMode,
+      onPair: () => pair(child: false),
+      languageMenu: languageMenu,
+    );
+  }
+}
+
+class _ParentShell extends StatefulWidget {
+  const _ParentShell({
+    required this.repo,
+    required this.zone,
+    required this.onSaveZone,
+    required this.interactiveMaps,
+    required this.accountsEnabled,
+    required this.onPair,
+    required this.onSwitchMode,
+    required this.languageMenu,
+  });
+
+  final MockTrackerRepository repo;
+  final SafeZone? zone;
+  final ValueChanged<SafeZone?> onSaveZone;
+  final bool interactiveMaps;
+  final bool accountsEnabled;
+  final VoidCallback onPair;
+  final VoidCallback onSwitchMode;
+  final Widget languageMenu;
+
+  @override
+  State<_ParentShell> createState() => _ParentShellState();
+}
+
+class _ParentShellState extends State<_ParentShell> {
+  int tab = 0;
+
+  void select(int value) => setState(() => tab = value);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final labels = [s.map, s.places, s.settings];
+    const icons = [
+      Icons.map_outlined,
+      Icons.crop_square_rounded,
+      Icons.settings_outlined,
+    ];
+    const selectedIcons = [
+      Icons.map_rounded,
+      Icons.crop_square_rounded,
+      Icons.settings_rounded,
+    ];
+    final wide =
+        MediaQuery.sizeOf(context).width >= SafeLayout.desktopBreakpoint;
+    final screen = ListenableBuilder(
+      listenable: widget.repo,
+      builder: (context, _) => switch (tab) {
+        0 => MapScreen(
+          repo: widget.repo,
+          zone: widget.zone,
+          onPair: widget.onPair,
+          onPlaces: () => select(1),
+          interactiveMaps: widget.interactiveMaps,
+        ),
+        1 => PlacesScreen(
+          repo: widget.repo,
+          zone: widget.zone,
+          onSave: widget.onSaveZone,
+          interactiveMaps: widget.interactiveMaps,
+        ),
+        _ => SettingsScreen(
+          repo: widget.repo,
+          accountsEnabled: widget.accountsEnabled,
+          onPair: widget.onPair,
+          onSwitchMode: widget.onSwitchMode,
+          languageMenu: widget.languageMenu,
+        ),
+      },
+    );
     return PopScope(
       canPop: tab == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && tab != 0) setState(() => tab = 0);
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && tab != 0) select(0);
       },
       child: Scaffold(
         appBar: wide
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
-                titleSpacing: SafeSpace.lg,
-                excludeHeaderSemantics: true,
-                title: Row(
-                  children: [
-                    const BrandMark(size: 34),
-                    const SizedBox(width: SafeSpace.sm),
-                    Expanded(
-                      child: _ShellTitle(tab == 0 ? s.appName : labels[tab]),
-                    ),
-                  ],
-                ),
-                actions: [
-                  localeMenu,
-                  const SizedBox(width: SafeSpace.sm),
-                ],
+                centerTitle: false,
+                title: tab == 0 ? const _Wordmark() : Text(labels[tab]),
               ),
-        body: wide
-            ? SafeArea(
-                child: Row(
+        body: SafeArea(
+          top: wide,
+          bottom: wide,
+          child: wide
+              ? Row(
                   children: [
                     SizedBox(
                       key: const ValueKey('desktop-sidebar'),
                       width: SafeLayout.sidebarWidth,
                       child: DecoratedBox(
+                        position: DecorationPosition.foreground,
                         decoration: const BoxDecoration(
-                          color: surface,
                           border: BorderDirectional(
                             end: BorderSide(color: line),
                           ),
                         ),
-                        child: ListView(
-                          padding: const EdgeInsets.all(SafeSpace.lg),
-                          children: [
-                            const SizedBox(height: SafeSpace.sm),
-                            Row(
-                              children: [
-                                const BrandMark(),
-                                const SizedBox(width: SafeSpace.sm),
-                                Expanded(child: _ShellTitle(s.appName)),
-                              ],
-                            ),
-                            const SizedBox(height: SafeSpace.xxl),
-                            for (var index = 0; index < labels.length; index++)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: SafeSpace.xs,
-                                ),
-                                child: Material(
-                                  type: MaterialType.transparency,
-                                  child: ListTile(
-                                    selected: index == tab,
-                                    selectedTileColor: primaryContainer,
-                                    selectedColor: primary,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        SafeRadius.control,
-                                      ),
-                                    ),
-                                    leading: Icon(icons[index]),
-                                    title: Text(labels[index]),
-                                    onTap: () => setState(() => tab = index),
-                                  ),
-                                ),
+                        child: Material(
+                          color: surface,
+                          child: ListView(
+                            padding: const EdgeInsets.all(SafeSpace.lg),
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 8, bottom: 32),
+                                child: _Wordmark(),
                               ),
-                            const Divider(height: SafeSpace.xxl),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    s.demo,
-                                    style: context.type.labelMedium,
+                              for (
+                                var index = 0;
+                                index < labels.length;
+                                index++
+                              )
+                                ListTile(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      SafeRadius.control,
+                                    ),
                                   ),
+                                  selected: index == tab,
+                                  selectedTileColor: primaryContainer,
+                                  selectedColor: primary,
+                                  leading: Icon(
+                                    index == tab
+                                        ? selectedIcons[index]
+                                        : icons[index],
+                                  ),
+                                  title: Text(labels[index]),
+                                  onTap: () => select(index),
                                 ),
-                                localeMenu,
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                     Expanded(child: screen),
                   ],
-                ),
-              )
-            : SafeArea(top: false, bottom: false, child: screen),
+                )
+              : screen,
+        ),
         bottomNavigationBar: wide
             ? null
             : DecoratedBox(
@@ -305,11 +398,15 @@ class _ShellState extends State<_Shell> {
                 ),
                 child: NavigationBar(
                   selectedIndex: tab,
-                  onDestinationSelected: (value) => setState(() => tab = value),
+                  onDestinationSelected: select,
                   destinations: [
                     for (var index = 0; index < labels.length; index++)
                       NavigationDestination(
                         icon: Icon(icons[index]),
+                        selectedIcon: Icon(
+                          selectedIcons[index],
+                          color: primary,
+                        ),
                         label: labels[index],
                       ),
                   ],
@@ -320,18 +417,21 @@ class _ShellState extends State<_Shell> {
   }
 }
 
-class _ShellTitle extends StatelessWidget {
-  const _ShellTitle(this.title);
-  final String title;
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-    ),
+  Widget build(BuildContext context) => Row(
+    children: [
+      const BrandMark(size: 32),
+      const SizedBox(width: 10),
+      Flexible(
+        child: Text(
+          'SafeTrack',
+          overflow: TextOverflow.ellipsis,
+          style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    ],
   );
 }
