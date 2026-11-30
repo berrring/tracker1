@@ -183,7 +183,10 @@ class _ModeHomeState extends State<_ModeHome> {
     setState(() => childConnected = value);
   }
 
-  void switchMode() => setState(() => choosingMode = true);
+  void switchMode() {
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+    setState(() => choosingMode = true);
+  }
 
   Future<void> pair({required bool child}) async {
     final method = child
