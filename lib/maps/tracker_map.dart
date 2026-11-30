@@ -19,12 +19,18 @@ class TrackerMap extends StatefulWidget {
     required this.status,
     required this.interactive,
     required this.illustration,
+    this.zone,
+    this.cameraCenter,
+    this.onPick,
   });
 
   final LocationSample? sample;
   final TrackerStatus status;
   final bool interactive;
   final Widget illustration;
+  final SafeZone? zone;
+  final MapPoint? cameraCenter;
+  final ValueChanged<MapPoint>? onPick;
 
   @override
   State<TrackerMap> createState() => _TrackerMapState();
@@ -81,7 +87,7 @@ class _TrackerMapState extends State<TrackerMap> {
   @override
   void didUpdateWidget(covariant TrackerMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.sample != oldWidget.sample) {
+    if (widget.sample != oldWidget.sample || widget.zone != oldWidget.zone) {
       actions = null;
       startTimeout();
     }
@@ -121,16 +127,29 @@ class _TrackerMapState extends State<TrackerMap> {
     final sample = widget.sample;
     final point = MapPoint.demo(sample);
     final current = provider;
+    final zoom = switch (widget.zone?.sideMeters) {
+      null => 16.0,
+      <= 450 => 15.0,
+      _ => 14.0,
+    };
     final map = current == _Provider.mapGl
         ? createMapGlSurface(
             point: point,
             accuracy: sample?.accuracy,
+            zone: widget.zone,
+            cameraCenter: widget.cameraCenter,
+            zoom: zoom,
+            onPick: widget.onPick,
             onReady: (next) => ready(current, next),
             onUnavailable: () => unavailable(current),
           )
         : _MapLibreSurface(
             point: point,
             accuracy: sample?.accuracy,
+            zone: widget.zone,
+            cameraCenter: widget.cameraCenter,
+            zoom: zoom,
+            onPick: widget.onPick,
             onReady: (next) => ready(current, next),
             onUnavailable: () => unavailable(current),
           );
@@ -139,22 +158,32 @@ class _TrackerMapState extends State<TrackerMap> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: Color(0xffe4ece4)),
-          KeyedSubtree(key: ValueKey((current, sample)), child: map),
+          const ColoredBox(color: Color(0xff262e28)),
+          KeyedSubtree(
+            key: ValueKey((current, sample, widget.zone)),
+            child: map,
+          ),
           Positioned(
             top: 12,
             left: 12,
             right: 68,
             child: Align(
               alignment: AlignmentDirectional.topStart,
-              child: Tag(s.mapLegend, Icons.layers_outlined),
+              child: Material(
+                color: surface,
+                borderRadius: BorderRadius.circular(SafeRadius.pill),
+                child: Tag(s.mapLegend, Icons.layers_outlined),
+              ),
             ),
           ),
           if (actions case final active?)
             Positioned(
               top: 12,
               right: 12,
-              child: MapControls(actions: active, hasTracker: sample != null),
+              child: MapControls(
+                actions: active,
+                hasTracker: sample != null || widget.cameraCenter != null,
+              ),
             ),
           if (!kIsWeb && current == _Provider.mapLibre && actions != null)
             Positioned(
@@ -186,12 +215,20 @@ class _MapLibreSurface extends StatefulWidget {
   const _MapLibreSurface({
     required this.point,
     required this.accuracy,
+    required this.zone,
+    required this.cameraCenter,
+    required this.zoom,
+    required this.onPick,
     required this.onReady,
     required this.onUnavailable,
   });
 
   final MapPoint point;
   final int? accuracy;
+  final SafeZone? zone;
+  final MapPoint? cameraCenter;
+  final double zoom;
+  final ValueChanged<MapPoint>? onPick;
   final ValueChanged<MapActions> onReady;
   final VoidCallback onUnavailable;
 
@@ -203,9 +240,31 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
   late ml.MapLibreMapController controller;
   ml.LatLng get target =>
       ml.LatLng(widget.point.latitude, widget.point.longitude);
+  ml.LatLng get cameraTarget {
+    final center = widget.cameraCenter ?? widget.point;
+    return ml.LatLng(center.latitude, center.longitude);
+  }
 
   Future<void> loadAnnotations() async {
     try {
+      if (widget.zone case final zone?) {
+        final outline = [
+          for (final point in zone.outline)
+            ml.LatLng(point.latitude, point.longitude),
+        ];
+        await controller.addFill(
+          ml.FillOptions(
+            geometry: [outline],
+            fillColor: '#448d2b',
+            fillOpacity: .22,
+          ),
+        );
+        if (!mounted) return;
+        await controller.addLine(
+          ml.LineOptions(geometry: outline, lineColor: '#286216', lineWidth: 2),
+        );
+        if (!mounted) return;
+      }
       if (widget.accuracy case final meters?) {
         final latScale =
             111320 * math.cos(widget.point.latitude * math.pi / 180);
@@ -232,8 +291,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
           ml.CircleOptions(
             geometry: target,
             circleRadius: 9,
-            circleColor: '#17493b',
-            circleStrokeColor: '#ffffff',
+            circleColor: '#152218',
+            circleStrokeColor: '#c7f77c',
             circleStrokeWidth: 3,
           ),
         );
@@ -242,12 +301,13 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
       widget.onReady(
         MapActions(
           zoom: (delta) {
-            final next = ((controller.cameraPosition?.zoom ?? 16) + delta)
-                .clamp(3.0, 19.0);
+            final next =
+                ((controller.cameraPosition?.zoom ?? widget.zoom) + delta)
+                    .clamp(3.0, 19.0);
             unawaited(controller.animateCamera(ml.CameraUpdate.zoomTo(next)));
           },
           recenter: () => unawaited(
-            controller.animateCamera(ml.CameraUpdate.newLatLng(target)),
+            controller.animateCamera(ml.CameraUpdate.newLatLng(cameraTarget)),
           ),
         ),
       );
@@ -259,13 +319,27 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
   @override
   Widget build(BuildContext context) => ml.MapLibreMap(
     styleString: 'https://tiles.openfreemap.org/styles/positron',
-    initialCameraPosition: ml.CameraPosition(target: target, zoom: 16),
+    initialCameraPosition: ml.CameraPosition(
+      target: cameraTarget,
+      zoom: widget.zoom,
+    ),
+    onMapClick: widget.onPick == null
+        ? null
+        : (_, position) {
+            final point = MapPoint(position.latitude, position.longitude);
+            if (point.isValid) widget.onPick!(point);
+          },
+    featureTapsTriggersMapClick: true,
     onMapCreated: (created) => controller = created,
     onStyleLoadedCallback: loadAnnotations,
     trackCameraPosition: true,
     rotateGesturesEnabled: false,
     tiltGesturesEnabled: false,
     minMaxZoomPreference: const ml.MinMaxZoomPreference(3, 19),
-    annotationOrder: const [ml.AnnotationType.fill, ml.AnnotationType.circle],
+    annotationOrder: const [
+      ml.AnnotationType.fill,
+      ml.AnnotationType.line,
+      ml.AnnotationType.circle,
+    ],
   );
 }

@@ -1,23 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/design.dart';
-import '../data/mock_tracker_repository.dart';
-
-class MapPoint {
-  const MapPoint(this.latitude, this.longitude);
-
-  static const bishkek = MapPoint(42.8757, 74.6026);
-
-  factory MapPoint.demo(LocationSample? sample) => sample == null
-      ? bishkek
-      : MapPoint(
-          bishkek.latitude + (.5 - sample.y) * .015,
-          bishkek.longitude + (sample.x - .5) * .020,
-        );
-
-  final double latitude;
-  final double longitude;
-}
+export '../data/safe_zone.dart';
 
 class MapActions {
   const MapActions({required this.zoom, required this.recenter});

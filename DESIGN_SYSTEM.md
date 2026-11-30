@@ -1,56 +1,32 @@
 # SafeTrack Family design system
 
-SafeTrack uses forest green, neutral surfaces, Inter and a custom route mark on Android, iOS and web. The map opens first. The four main destinations are **Карта**, **События**, **Семья** and **Устройство**. Flutter implements the design in `lib/app/design_tokens.dart` and `lib/app/design.dart`.
+SafeTrack uses dark neutral surfaces, a lime accent, Inter and its route mark across Android, iOS and web. Three onboarding pages introduce the parent map, the safe zone and the device role. The parent view has Map, Places and Settings. The child view opens to a single connection screen.
 
-## Color
+## Color and type
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| Primary | `#17493B` | Main actions, brand and interactive icons |
-| Primary container | `#DFEDE5` | Selected navigation and demo notices |
-| On primary | `#FFFFFF` | Text and icons on primary |
-| Background | `#F3F5F1` | Main screen background |
-| Surface | `#FFFFFF` | Cards, dialogs and sheets |
-| Surface variant | `#EEF2F0` | Secondary surfaces |
-| Primary text | `#142420` | Headings, values and status labels |
-| Secondary text | `#505F59` | Supporting text |
-| Divider | `#DCE4DD` | Borders and separators |
-| Success | `#287A55` | Fresh data and restored connection |
-| Warning | `#B56C12` | Stale data, low charge and recoverable errors |
-| Danger | `#C83C3C` | Test SOS and Material error affordances |
-| Offline | `#6E7371` | Offline, unavailable and neutral states |
+| Primary | `#C7F77C` | Primary actions and selected icons |
+| Primary container | `#293520` | Selected navigation and accent surfaces |
+| On primary | `#18210E` | Text and icons on primary |
+| Background | `#0E1010` | Main screen background |
+| Surface | `#181B1A` | Cards, dialogs and sheets |
+| Surface variant | `#232725` | Secondary surfaces |
+| Primary text | `#F5F7F4` | Headings and values |
+| Secondary text | `#AAB3AD` | Supporting text and neutral statuses |
+| Divider | `#313833` | Borders and separators |
+| Success | `#A8E887` | Positive status |
+| Warning | `#F1BD77` | Stale data, low battery and recoverable errors |
+| Danger | `#FF9290` | SOS test and errors |
 
-Status indicators combine a label and a Material icon. Accent colors support recognition while the label uses the primary text color.
+Use Inter with system text scaling. Onboarding titles use 42 sp, screen headings use 24 sp and section headings use 18 sp. Status indicators pair an icon with a text label.
 
-## Type and layout
+## Layout and controls
 
-| Role | Size | Weight |
-| --- | --- | --- |
-| Prominent value | 28 sp | Semibold |
-| Screen heading | 24 sp | Semibold |
-| Section heading | 18 sp | Semibold |
-| Body | 16 sp | Regular |
-| Supporting text | 14 sp | Regular |
-| Compact label | 12 sp | Medium |
+- Parent navigation uses three visible destinations and switches to a 248 dp sidebar at 960 dp. System Back returns to Map from other parent destinations.
+- The parent map has a separate status card for the last known location. Battery and connection readings remain in text below the map. Use the shared map buttons for zoom and recenter.
+- Safe zone editing uses the map to select a center and a slider to set the square’s side length. Places shows the saved area and its status.
+- Use 20 dp card corners, 14 dp control corners and 22 dp map corners. Controls have a minimum touch target of 48 dp. Give icon-only buttons localized tooltips and preserve platform safe areas.
+- Pairing uses explicit access review. Child mode keeps connection and disconnect controls on one screen. USB diagnostics and tracker preview tools are in parent Settings.
 
-Inter ships locally under the SIL Open Font License. Respect system text scaling. Use spacing in increments of 4, 8, 12, 16, 24, 32 and 40 dp. Mobile and tablet use bottom navigation with platform safe areas. At 960 dp, switch to a 248 dp sidebar. The desktop map fills the available space next to a distinct status panel. Use 14 dp card corners, 10 dp controls, 16 dp map corners and 20 dp sheet corners.
-
-## Components
-
-| Component | Behavior |
-| --- | --- |
-| Navigation bar | Four fixed destinations with labels. Wide screens use a dedicated sidebar. System Back returns from another destination to the map. |
-| Panel | Bordered surface for tracker data, family profiles, settings and grouped timeline rows. |
-| Tag and StatusTag | Compact text and icon. Tracker states share their icon, accent and label across screens. |
-| Metric and MetricGrid | Icon, label and value in reading order. Metrics wrap into one column at narrow widths or larger text sizes. |
-| SectionHeading and PageList | Semantic heading and supporting text inside a scrollable, width-constrained screen. |
-| DemoNotice | Tinted information surface for the warning that a real SOS will never be sent. |
-| Material dialogs and sheets | Scrollable content and explicit actions for access review, device removal and SOS. |
-
-Use the shared semantic Material icons in `SafeIcons` for recurring actions and tracker metrics. Keep destinations visible and text-labeled. Give icon-only buttons localized tooltips. Use at least 48 × 48 dp for controls. Retain essential status details in text outside the map illustration. Each screen respects the platform safe area.
-
-## Demo flows
-
-Pairing shows the access granted to each family member before explicit confirmation. Online SOS moves through preparation and sending to a clearly simulated acknowledgement. Offline SOS reports the last contact time and stays unconfirmed. Loading, empty, unavailable and error states give a visible explanation. The error action resets the local demo to its fresh state.
-
-The app uses fictional people, positions and events. Web demo scenarios and preferences use local browser storage. Mobile sessions remain local to the app. The Android and iOS shells use the same Flutter interface and local mock repository.
+The shared theme and components are in `lib/app/design_tokens.dart` and `lib/app/design.dart`.
