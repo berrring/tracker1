@@ -6,6 +6,7 @@ import '../data/family_repository.dart';
 import '../data/mock_tracker_repository.dart';
 import '../data/safe_zone.dart';
 import '../features/accounts_screen.dart';
+import '../features/activity_screen.dart';
 import '../features/hardware_setup.dart';
 import '../features/map_screen.dart';
 import '../features/onboarding.dart';
@@ -53,8 +54,18 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
     openRecovery();
   }
 
+  bool get childMode => store.read('mode') == AppMode.child.name;
+
+  Widget parentRoute(BuildContext context, Widget child) {
+    if (!childMode) return child;
+    return Scaffold(
+      appBar: AppBar(title: Text(context.strings.childMode)),
+      body: Center(child: Text(context.strings.childReadyHint)),
+    );
+  }
+
   void openRecovery() {
-    if (widget.accounts?.recovering != true || accountOpen) return;
+    if (childMode || widget.accounts?.recovering != true || accountOpen) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !accountOpen) {
         navigation.currentState?.pushNamed('/account');
@@ -85,12 +96,16 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
         ? '/account'
         : null,
     routes: {
-      '/hardware': (_) => const HardwareSetupScreen(),
-      '/account': (_) => _AccountRoute(
-        onVisibilityChanged: (value) => accountOpen = value,
-        child: AccountsScreen(
-          accounts: widget.accounts,
-          families: widget.families,
+      '/hardware': (context) =>
+          parentRoute(context, const HardwareSetupScreen()),
+      '/account': (context) => parentRoute(
+        context,
+        _AccountRoute(
+          onVisibilityChanged: (value) => accountOpen = value,
+          child: AccountsScreen(
+            accounts: widget.accounts,
+            families: widget.families,
+          ),
         ),
       ),
     },
@@ -98,7 +113,6 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
       store: store,
       repo: repo,
       interactiveMaps: widget.interactiveMaps,
-      accountsEnabled: widget.accounts != null,
       locale: locale,
       setLocale: (value) {
         store.write('language', value.languageCode);
@@ -139,7 +153,6 @@ class _ModeHome extends StatefulWidget {
     required this.store,
     required this.repo,
     required this.interactiveMaps,
-    required this.accountsEnabled,
     required this.locale,
     required this.setLocale,
   });
@@ -147,7 +160,6 @@ class _ModeHome extends StatefulWidget {
   final DemoStore store;
   final MockTrackerRepository repo;
   final bool interactiveMaps;
-  final bool accountsEnabled;
   final Locale locale;
   final ValueChanged<Locale> setLocale;
 
@@ -161,29 +173,28 @@ class _ModeHomeState extends State<_ModeHome> {
     'child' => AppMode.child,
     _ => null,
   };
-  late SafeZone? zone = SafeZone.decode(widget.store.read('zone'));
+  late List<SavedPlace> places = SavedPlace.restore(
+    widget.store.read('places'),
+    widget.store.read('zone'),
+  );
   late bool childConnected = widget.store.read('childConnected') == 'true';
-  bool choosingMode = false;
 
   void setMode(AppMode value) {
+    if (mode != null) return;
     widget.store.write('mode', value.name);
-    setState(() {
-      mode = value;
-      choosingMode = false;
-    });
+    setState(() => mode = value);
   }
 
-  void saveZone(SafeZone? value) {
-    widget.store.write('zone', value?.encode() ?? '');
-    setState(() => zone = value);
+  void savePlaces(List<SavedPlace> value) {
+    if (mode != AppMode.parent) return;
+    widget.store.write('places', SavedPlace.encodeAll(value));
+    setState(() => places = value);
   }
 
   void setChildConnection(bool value) {
     widget.store.write('childConnected', value.toString());
     setState(() => childConnected = value);
   }
-
-  void switchMode() => setState(() => choosingMode = true);
 
   Future<void> pair({required bool child}) async {
     final method = child
@@ -217,32 +228,22 @@ class _ModeHomeState extends State<_ModeHome> {
         PopupMenuItem(value: const Locale('ky'), child: Text(s.kyrgyz)),
       ],
     );
-    if (mode == null || choosingMode) {
-      return Onboarding(
-        initialMode: mode,
-        onComplete: setMode,
-        onCancel: choosingMode
-            ? () => setState(() => choosingMode = false)
-            : null,
-        languageMenu: languageMenu,
-      );
+    if (mode == null) {
+      return Onboarding(onComplete: setMode, languageMenu: languageMenu);
     }
     if (mode == AppMode.child) {
       return ChildConnectionScreen(
         connected: childConnected,
         onConnect: () => pair(child: true),
         onDisconnect: () => setChildConnection(false),
-        onSwitchMode: switchMode,
         languageMenu: languageMenu,
       );
     }
     return _ParentShell(
       repo: widget.repo,
-      zone: zone,
-      onSaveZone: saveZone,
+      places: places,
+      onSavePlaces: savePlaces,
       interactiveMaps: widget.interactiveMaps,
-      accountsEnabled: widget.accountsEnabled,
-      onSwitchMode: switchMode,
       onPair: () => pair(child: false),
       languageMenu: languageMenu,
     );
@@ -252,22 +253,18 @@ class _ModeHomeState extends State<_ModeHome> {
 class _ParentShell extends StatefulWidget {
   const _ParentShell({
     required this.repo,
-    required this.zone,
-    required this.onSaveZone,
+    required this.places,
+    required this.onSavePlaces,
     required this.interactiveMaps,
-    required this.accountsEnabled,
     required this.onPair,
-    required this.onSwitchMode,
     required this.languageMenu,
   });
 
   final MockTrackerRepository repo;
-  final SafeZone? zone;
-  final ValueChanged<SafeZone?> onSaveZone;
+  final List<SavedPlace> places;
+  final ValueChanged<List<SavedPlace>> onSavePlaces;
   final bool interactiveMaps;
-  final bool accountsEnabled;
   final VoidCallback onPair;
-  final VoidCallback onSwitchMode;
   final Widget languageMenu;
 
   @override
@@ -282,15 +279,17 @@ class _ParentShellState extends State<_ParentShell> {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final labels = [s.map, s.places, s.settings];
+    final labels = [s.map, s.places, s.activityTitle, s.settings];
     const icons = [
       Icons.map_outlined,
       Icons.crop_square_rounded,
+      Icons.timeline_rounded,
       Icons.settings_outlined,
     ];
     const selectedIcons = [
       Icons.map_rounded,
       Icons.crop_square_rounded,
+      Icons.timeline_rounded,
       Icons.settings_rounded,
     ];
     final wide =
@@ -300,22 +299,21 @@ class _ParentShellState extends State<_ParentShell> {
       builder: (context, _) => switch (tab) {
         0 => MapScreen(
           repo: widget.repo,
-          zone: widget.zone,
+          places: widget.places,
           onPair: widget.onPair,
           onPlaces: () => select(1),
           interactiveMaps: widget.interactiveMaps,
         ),
         1 => PlacesScreen(
           repo: widget.repo,
-          zone: widget.zone,
-          onSave: widget.onSaveZone,
+          places: widget.places,
+          onSave: widget.onSavePlaces,
           interactiveMaps: widget.interactiveMaps,
         ),
+        2 => const ActivityScreen(),
         _ => SettingsScreen(
           repo: widget.repo,
-          accountsEnabled: widget.accountsEnabled,
           onPair: widget.onPair,
-          onSwitchMode: widget.onSwitchMode,
           languageMenu: widget.languageMenu,
         ),
       },

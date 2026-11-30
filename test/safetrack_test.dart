@@ -145,6 +145,13 @@ void main() {
     await enterPairingCode(tester);
     await tap(tester, find.text('Confirm pairing'));
     expect(repo.hasTracker, true);
+    expect(find.text('Sample tracker paired'), findsOneWidget);
+    await tap(tester, nav('Settings'));
+    await tap(tester, find.text('Switch mode'));
+    await tap(tester, find.text('Child'));
+    await tap(tester, find.text('Get started'));
+    expect(find.text('Your connection'), findsOneWidget);
+    expect(find.text('Sample tracker paired'), findsNothing);
   });
 
   testWidgets(
