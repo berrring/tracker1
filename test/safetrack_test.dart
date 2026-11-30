@@ -78,6 +78,7 @@ void main() {
     await tap(tester, find.text('Continue'));
     expect(find.text('Who’s using this device?'), findsOneWidget);
     await tap(tester, find.text('Get started'));
+    await tap(tester, find.text('Get started').last);
     expect(store.read('mode'), 'parent');
     expect(nav('Map'), findsOneWidget);
     expect(find.text('Sample location'), findsOneWidget);
@@ -103,7 +104,7 @@ void main() {
     tester,
   ) async {
     await _openApp(tester);
-    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
     expect(nav('Map'), findsOneWidget);
     expect(nav('Places'), findsOneWidget);
     expect(nav('Settings'), findsOneWidget);
@@ -147,11 +148,7 @@ void main() {
     expect(repo.hasTracker, true);
     expect(find.text('Sample tracker paired'), findsOneWidget);
     await tap(tester, nav('Settings'));
-    await tap(tester, find.text('Switch mode'));
-    await tap(tester, find.text('Child'));
-    await tap(tester, find.text('Get started'));
-    expect(find.text('Your connection'), findsOneWidget);
-    expect(find.text('Sample tracker paired'), findsNothing);
+    expect(find.text('Switch mode'), findsNothing);
   });
 
   testWidgets(
@@ -175,11 +172,9 @@ void main() {
       expect(find.text('Sample connection active'), findsOneWidget);
       await tap(tester, find.text('Disconnect'));
       expect(store.read('childConnected'), 'false');
-      await tap(tester, find.text('Switch mode'));
-      await tap(tester, find.text('Parent'));
-      await tap(tester, find.text('Get started'));
-      expect(store.read('mode'), 'parent');
-      expect(find.text('No paired tracker'), findsOneWidget);
+      expect(find.text('Switch mode'), findsNothing);
+      expect(store.read('mode'), 'child');
+      expect(find.byType(NavigationBar), findsNothing);
     },
   );
 
@@ -190,6 +185,7 @@ void main() {
       await _openApp(tester, store: store);
       await tap(tester, nav('Places'));
       await tap(tester, find.widgetWithText(FilledButton, 'Set safe zone'));
+      await tester.enterText(find.byType(TextField), 'School');
       await tap(tester, find.widgetWithText(OutlinedButton, 'Choose on map'));
       final map = find.byType(DemoMap).last;
       final selected = tester.getCenter(map) + const Offset(22, 20);
@@ -198,33 +194,43 @@ void main() {
       expect(find.byType(Slider), findsOneWidget);
       await tap(tester, find.text('Save zone'));
 
-      final zone = SafeZone.decode(store.read('zone'));
-      expect(zone, isNotNull);
+      final zone = SavedPlace.restore(store.read('places'), null).single.zone;
+      expect(find.text('School'), findsOneWidget);
       expect(
-        zone!.center.latitude,
+        SavedPlace.restore(null, zone.encode()).single.zone,
+        zoneMatcher(zone),
+      );
+      await tap(tester, find.widgetWithText(FilledButton, 'Set safe zone'));
+      await tester.enterText(find.byType(TextField), 'Sports');
+      await tap(tester, find.text('Use last position'));
+      await tap(tester, find.text('Save zone'));
+      expect(SavedPlace.restore(store.read('places'), null).length, 2);
+      expect(
+        zone.center.latitude,
         isNot(MapPoint.demo(MockTrackerRepository().location).latitude),
       );
       expect(zone.sideMeters, 400);
-      expect(
-        tester.widget<TrackerMap>(find.byType(TrackerMap)).zone,
-        isNotNull,
-      );
       await tap(tester, nav('Map'));
       expect(
-        tester.widget<TrackerMap>(find.byType(TrackerMap)).zone,
-        zoneMatcher(zone),
+        tester.widget<TrackerMap>(find.byType(TrackerMap)).additionalZones.length,
+        1,
       );
 
       await tester.pumpWidget(const SizedBox());
       await _openApp(tester, store: store);
       expect(
-        tester.widget<TrackerMap>(find.byType(TrackerMap)).zone,
-        zoneMatcher(zone),
+        tester.widget<TrackerMap>(find.byType(TrackerMap)).additionalZones.length,
+        1,
       );
       await tap(tester, nav('Places'));
-      await tap(tester, find.text('Remove safe zone'));
+      expect(find.text('School'), findsOneWidget);
+      expect(find.text('Sports'), findsOneWidget);
+      await tap(tester, find.byTooltip('Remove safe zone').first);
       await tap(tester, find.widgetWithText(FilledButton, 'Remove safe zone'));
-      expect(SafeZone.decode(store.read('zone')), isNull);
+      expect(
+        SavedPlace.restore(store.read('places'), null).single.name,
+        'Sports',
+      );
     },
   );
 
@@ -392,7 +398,8 @@ void main() {
     }
     await tester.scrollUntilVisible(find.text('Get started'), 180);
     await tap(tester, find.text('Get started'));
-    for (final label in ['Places', 'Settings', 'Map']) {
+    await tap(tester, find.text('Get started').last);
+    for (final label in ['Places', 'Activity', 'Settings', 'Map']) {
       await tap(tester, nav(label));
       expect(tester.takeException(), isNull);
     }

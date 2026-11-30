@@ -9,16 +9,12 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.repo,
     required this.onPair,
-    required this.onSwitchMode,
     required this.languageMenu,
-    required this.accountsEnabled,
   });
 
   final MockTrackerRepository repo;
   final VoidCallback onPair;
-  final VoidCallback onSwitchMode;
   final Widget languageMenu;
-  final bool accountsEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +22,32 @@ class SettingsScreen extends StatelessWidget {
     return PageList(
       storageKey: const PageStorageKey('settings'),
       children: [
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: CircleAvatar(
+                  backgroundColor: primaryContainer,
+                  foregroundColor: primary,
+                  child: Icon(Icons.shield_outlined),
+                ),
+              ),
+              const SizedBox(height: SafeSpace.md),
+              Text(s.parentMode, style: context.type.headlineSmall),
+              const SizedBox(height: SafeSpace.xs),
+              Text(s.roleLocked),
+              const SizedBox(height: SafeSpace.md),
+              FilledButton.tonalIcon(
+                icon: const Icon(Icons.group_outlined),
+                label: Text(s.familyAccount),
+                onPressed: () => Navigator.of(context).pushNamed('/account'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: SafeSpace.xl),
         SectionHeading(s.settingsDevice, ''),
         Panel(
           padding: EdgeInsets.zero,
@@ -36,12 +58,6 @@ class SettingsScreen extends StatelessWidget {
                 title: s.pairTracker,
                 onTap: onPair,
               ),
-              if (accountsEnabled)
-                _SettingsAction(
-                  icon: Icons.people_outline_rounded,
-                  title: s.familyAccount,
-                  onTap: () => Navigator.of(context).pushNamed('/account'),
-                ),
               _SettingsAction(
                 icon: Icons.usb_rounded,
                 title: s.hardwareOpen,
@@ -100,11 +116,6 @@ class SettingsScreen extends StatelessWidget {
           child: Column(
             children: [
               ListTile(title: Text(s.language), trailing: languageMenu),
-              _SettingsAction(
-                icon: Icons.switch_account_outlined,
-                title: s.switchMode,
-                onTap: onSwitchMode,
-              ),
             ],
           ),
         ),
@@ -139,14 +150,12 @@ class ChildConnectionScreen extends StatelessWidget {
     required this.connected,
     required this.onConnect,
     required this.onDisconnect,
-    required this.onSwitchMode,
     required this.languageMenu,
   });
 
   final bool connected;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
-  final VoidCallback onSwitchMode;
   final Widget languageMenu;
 
   @override
@@ -199,8 +208,6 @@ class ChildConnectionScreen extends StatelessWidget {
               )
             else
               FilledButton(onPressed: onConnect, child: Text(s.connectParent)),
-            const SizedBox(height: SafeSpace.sm),
-            TextButton(onPressed: onSwitchMode, child: Text(s.switchMode)),
           ],
         ),
       ),

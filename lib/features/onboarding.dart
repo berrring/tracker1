@@ -10,31 +10,20 @@ class Onboarding extends StatefulWidget {
     super.key,
     required this.languageMenu,
     required this.onComplete,
-    this.initialMode,
-    this.onCancel,
   });
 
   final Widget languageMenu;
   final ValueChanged<AppMode> onComplete;
-  final AppMode? initialMode;
-  final VoidCallback? onCancel;
 
   @override
   State<Onboarding> createState() => _OnboardingState();
 }
 
 class _OnboardingState extends State<Onboarding> {
-  late int page = widget.initialMode == null ? 0 : 2;
-  late AppMode mode = widget.initialMode ?? AppMode.parent;
+  int page = 0;
+  AppMode mode = AppMode.parent;
 
-  void goBack() {
-    final cancel = widget.onCancel;
-    if (cancel != null) {
-      cancel();
-    } else {
-      setState(() => page--);
-    }
-  }
+  void goBack() => setState(() => page--);
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +163,34 @@ class _OnboardingState extends State<Onboarding> {
                             minimumSize: const Size(0, 54),
                           ),
                           onPressed: choosing
-                              ? () => widget.onComplete(mode)
+                              ? () async {
+                                  final accepted = await showDialog<bool>(
+                                    context: context,
+                                    builder: (dialog) => AlertDialog(
+                                      title: Text(
+                                        mode == AppMode.parent
+                                            ? s.parentMode
+                                            : s.childMode,
+                                      ),
+                                      content: Text(s.roleLocked),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(dialog),
+                                          child: Text(s.cancel),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () =>
+                                              Navigator.pop(dialog, true),
+                                          child: Text(s.getStarted),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (mounted && accepted == true) {
+                                    widget.onComplete(mode);
+                                  }
+                                }
                               : () => setState(() => page++),
                           child: Text(choosing ? s.getStarted : s.next),
                         ),

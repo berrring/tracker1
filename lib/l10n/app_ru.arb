@@ -283,5 +283,29 @@
   "pairTracker": "Подключить трекер",
   "settingsDevice": "Трекер и аккаунт",
   "settingsApp": "Настройки приложения",
-  "previewHistory": "Пример активности"
+  "previewHistory": "Пример активности",
+  "savedPlaces": "Сохранённые места",
+  "savedPlacesHint": "Настройте безопасные зоны для школы, секции и других знакомых мест.",
+  "placeName": "Название места",
+  "placeExample": "Например, школа",
+  "placeNameRequired": "Введите название места.",
+  "roleLocked": "Режим, выбранный при настройке, закрепляется на этом устройстве.",
+  "activityTitle": "Активность",
+  "sampleActivity": "Пример истории перемещений",
+  "sampleActivityHint": "Вымышленные поездки показывают, как SafeTrack обобщает посещения за выбранный период.",
+  "sevenDays": "7 дней",
+  "fourteenDays": "14 дней",
+  "recurringPlaces": "Дни посещений по местам",
+  "placesVisited": "Остановки по порядку",
+  "sampleHome": "Дом",
+  "sampleSchool": "Школа",
+  "sampleSports": "Спорт",
+  "historyDay": "День {number}",
+  "@historyDay": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }
