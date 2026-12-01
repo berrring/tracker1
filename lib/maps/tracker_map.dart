@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/design.dart';
 import '../data/mock_tracker_repository.dart';
+import 'graphite_map_style.dart';
 import 'map_model.dart';
 import 'mapgl_stub.dart' if (dart.library.js_interop) 'mapgl_web.dart';
 
@@ -171,7 +172,7 @@ class _TrackerMapState extends State<TrackerMap> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: Color(0xff262e28)),
+          const ColoredBox(color: mapBackground),
           KeyedSubtree(
             key: ValueKey((
               current,
@@ -278,13 +279,13 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
         await controller.addFill(
           ml.FillOptions(
             geometry: [outline],
-            fillColor: '#a8e887',
+            fillColor: '#91afff',
             fillOpacity: .22,
           ),
         );
         if (!mounted) return;
         await controller.addLine(
-          ml.LineOptions(geometry: outline, lineColor: '#c7f77c', lineWidth: 2),
+          ml.LineOptions(geometry: outline, lineColor: '#91afff', lineWidth: 2),
         );
         if (!mounted) return;
       }
@@ -304,9 +305,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
                   ),
               ],
             ],
-            fillColor: '#a8e887',
+            fillColor: '#91afff',
             fillOpacity: .23,
-            fillOutlineColor: '#a8e887',
+            fillOutlineColor: '#91afff',
           ),
         );
         if (!mounted) return;
@@ -314,8 +315,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
           ml.CircleOptions(
             geometry: target,
             circleRadius: 9,
-            circleColor: '#152218',
-            circleStrokeColor: '#c7f77c',
+            circleColor: '#111a30',
+            circleStrokeColor: '#91afff',
             circleStrokeWidth: 3,
           ),
         );
@@ -341,7 +342,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
 
   @override
   Widget build(BuildContext context) => ml.MapLibreMap(
-    styleString: 'https://tiles.openfreemap.org/styles/dark',
+    styleString: graphiteMapStyle,
     initialCameraPosition: ml.CameraPosition(
       target: cameraTarget,
       zoom: widget.zoom,
