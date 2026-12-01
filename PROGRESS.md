@@ -1,3 +1,11 @@
+# Checkpoint 10 — Midnight Teal
+
+- Replaced Graphite Blue with the selected Midnight Teal palette. The application background is #0B1012, cards are #141E20, the map is #102326, and the accent is #70C9BA.
+- Matched map overlays, the illustrated map, onboarding artwork, and the web app theme to the new colors. Tracker status colors keep their individual meanings.
+- Flutter analysis, 27 Flutter tests, and four map adapter tests passed. The Android APK installed and launched on the emulator.
+- Next device check is iOS. The optional 2GIS provider uses its own basemap with Midnight Teal overlays.
+
+
 # Checkpoint 09 — Graphite Blue
 
 - Applied the selected background (#0D1016), cards (#181D28), map (#141F33), and accent (#91AFFF) to the shared theme, onboarding, interactive map, and illustrated fallback. Green continues to identify healthy tracker status.

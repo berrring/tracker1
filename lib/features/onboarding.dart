@@ -224,7 +224,7 @@ class _OnboardingMap extends CustomPainter {
     for (var i = -10; i <= 10; i++) {
       final start = i * spacing;
       paint
-        ..color = i % 3 == 0 ? const Color(0xff344660) : const Color(0xff25364f)
+        ..color = i % 3 == 0 ? const Color(0xff365155) : const Color(0xff21383b)
         ..strokeWidth = i % 3 == 0 ? 2.4 : 1.4;
       canvas.drawLine(Offset(start, -unit), Offset(start, unit), paint);
       canvas.drawLine(Offset(-unit, start), Offset(unit, start), paint);
@@ -242,7 +242,7 @@ class _OnboardingMap extends CustomPainter {
     canvas.drawPath(
       road,
       paint
-        ..color = const Color(0xff4b5d7c)
+        ..color = const Color(0xff516e70)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
@@ -257,7 +257,7 @@ class _OnboardingMap extends CustomPainter {
         area,
         paint
           ..style = PaintingStyle.fill
-          ..color = const Color(0x3091afff),
+          ..color = const Color(0x3070c9ba),
       );
       canvas.drawRect(
         area,
@@ -280,14 +280,14 @@ class _OnboardingMap extends CustomPainter {
         unit * .22,
         paint
           ..style = PaintingStyle.fill
-          ..color = const Color(0x2791afff),
+          ..color = const Color(0x2770c9ba),
       );
       canvas.drawCircle(
         center,
         unit * .22,
         paint
           ..style = PaintingStyle.stroke
-          ..color = const Color(0x9291afff)
+          ..color = const Color(0x9270c9ba)
           ..strokeWidth = 1.5,
       );
     }
