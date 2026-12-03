@@ -71,12 +71,12 @@ window.safeTrackMapGl = (() => {
         if (disposed) return;
         try {
           if (outline) new sdk.Polygon(map, {coordinates: [outline],
-            color: '#448d2b38', strokeColor: '#286216', strokeWidth: 2});
+            color: '#91afff38', strokeColor: '#91afff', strokeWidth: 2});
           if (accuracy != null) {
             new sdk.Circle(map, {coordinates: position, radius: accuracy,
-              color: '#17493b35', strokeColor: '#17493b', strokeWidth: 1});
+              color: '#91afff35', strokeColor: '#91afff', strokeWidth: 1});
             new sdk.CircleMarker(map, {coordinates: position, radius: 9,
-              color: '#152218', strokeColor: '#c7f77c', strokeWidth: 3});
+              color: '#111a30', strokeColor: '#91afff', strokeWidth: 3});
           }
           onReady(delta => map.setZoom(Math.min(19, Math.max(3, map.getZoom() + delta))),
             () => map.setCenter(center));
