@@ -9,7 +9,7 @@ SafeTrack Family displays a fictional last-known position near central Bishkek. 
 | Web | MapLibre GL | Illustrated map if the provider cannot initialize |
 | Android and iOS | MapLibre Native through Flutter MapLibre GL | Illustrated map if the provider cannot initialize |
 
-The shared Flutter controls provide zoom and recentering. MapLibre uses the Graphite Blue style with OpenFreeMap vector tiles and fonts. The basemap contains public geography. Tracker positions and accuracy values are fictional. The 2GIS logo and legal links and the OpenFreeMap, OpenMapTiles and OpenStreetMap attribution remain visible. The **Open in Google Maps** action uses a key-free link to the fictional position, including when the embedded map fails. That separate service requires its own network access.
+The shared Flutter controls provide zoom and recentering. MapLibre uses the Midnight Teal style with OpenFreeMap vector tiles and fonts. The basemap contains public geography. Tracker positions and accuracy values are fictional. The 2GIS logo and legal links and the OpenFreeMap, OpenMapTiles and OpenStreetMap attribution remain visible. The **Open in Google Maps** action uses a key-free link to the fictional position, including when the embedded map fails. That separate service requires its own network access.
 
 ## Configure the optional 2GIS web provider
 
