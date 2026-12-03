@@ -3,9 +3,9 @@
     "short_name": "SafeTrack Family",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#315C50",
-    "theme_color": "#315C50",
-    "description": "SafeTrack Family demo.",
+    "background_color": "#0B1012",
+    "theme_color": "#0B1012",
+    "description": "SafeTrack Family location and tracker setup.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
