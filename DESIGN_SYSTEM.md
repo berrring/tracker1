@@ -1,6 +1,6 @@
-# SafeTrack Family design system
+# Salvus design system
 
-SafeTrack uses dark neutral surfaces, a lime accent, Inter and its route mark across Android, iOS and web. Three onboarding pages introduce the parent map, the safe zone and the device role. The parent view has Map, Places and Settings. The child view opens to a single connection screen.
+Salvus uses dark neutral surfaces, a lime accent, Inter and its route mark across Android, iOS and web. Three onboarding pages introduce the parent map, the safe zone and the device role. The parent view has Map, Places and Settings. The child view opens to a single connection screen.
 
 ## Color and type
 
