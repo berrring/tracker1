@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/design.dart';
 import '../data/mock_tracker_repository.dart';
-import 'graphite_map_style.dart';
+import 'tracker_map_style.dart';
 import 'map_model.dart';
 import 'mapgl_stub.dart' if (dart.library.js_interop) 'mapgl_web.dart';
 
@@ -279,13 +279,13 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
         await controller.addFill(
           ml.FillOptions(
             geometry: [outline],
-            fillColor: '#91afff',
+            fillColor: '#70c9ba',
             fillOpacity: .22,
           ),
         );
         if (!mounted) return;
         await controller.addLine(
-          ml.LineOptions(geometry: outline, lineColor: '#91afff', lineWidth: 2),
+          ml.LineOptions(geometry: outline, lineColor: '#70c9ba', lineWidth: 2),
         );
         if (!mounted) return;
       }
@@ -305,9 +305,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
                   ),
               ],
             ],
-            fillColor: '#91afff',
+            fillColor: '#70c9ba',
             fillOpacity: .23,
-            fillOutlineColor: '#91afff',
+            fillOutlineColor: '#70c9ba',
           ),
         );
         if (!mounted) return;
@@ -315,8 +315,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
           ml.CircleOptions(
             geometry: target,
             circleRadius: 9,
-            circleColor: '#111a30',
-            circleStrokeColor: '#91afff',
+            circleColor: '#102522',
+            circleStrokeColor: '#70c9ba',
             circleStrokeWidth: 3,
           ),
         );
@@ -342,7 +342,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
 
   @override
   Widget build(BuildContext context) => ml.MapLibreMap(
-    styleString: graphiteMapStyle,
+    styleString: trackerMapStyle,
     initialCameraPosition: ml.CameraPosition(
       target: cameraTarget,
       zoom: widget.zoom,
