@@ -18,7 +18,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="SafeTrack Family demo.">
+  <meta name="description" content="SafeTrack Family location and tracker setup.">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -43,6 +43,22 @@
 
   <title>SafeTrack Family</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body { background-color: #0b1012; }
+    body .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) {
+      background-color: #141e20;
+      color: #edf5f4;
+    }
+    body .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) a {
+      color: inherit;
+    }
+    body .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+      margin-bottom: 17px;
+      max-width: min(90vw, 320px);
+      font-size: 10px;
+      line-height: 15px;
+    }
+  </style>
 </head>
 <body>
   <!--
