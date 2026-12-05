@@ -4,11 +4,13 @@ import 'package:safetrack_family/app/app.dart';
 import 'package:safetrack_family/data/demo_store.dart';
 import 'package:safetrack_family/data/mock_tracker_repository.dart';
 import 'package:safetrack_family/data/safe_zone.dart';
+import 'package:safetrack_family/features/directions_sheet.dart';
 import 'package:safetrack_family/features/map_screen.dart';
 import 'package:safetrack_family/maps/tracker_map.dart';
 
 class _Store implements DemoStore {
-  _Store({String? mode = 'parent'}) {
+  _Store({String? mode = 'parent', bool demo = true}) {
+    if (mode != null && demo) values['demoMode'] = 'true';
     if (mode != null) values['mode'] = mode;
   }
 
@@ -51,6 +53,8 @@ Finder nav(String label) =>
 
 Future<void> openTrackerTools(WidgetTester tester) async {
   await tap(tester, nav('Settings'));
+  await tester.scrollUntilVisible(find.text('Developer tools'), 320);
+  await tap(tester, find.text('Developer tools'));
   await tap(tester, find.text('Tracker preview tools'));
 }
 
@@ -63,6 +67,42 @@ Future<void> enterPairingCode(WidgetTester tester) async {
 }
 
 void main() {
+  test('2GIS walking links encode fictional longitude before latitude', () {
+    const start = MapPoint(42.8775, 74.6019);
+    const finish = MapPoint(42.876611, 74.603);
+    const route =
+        '/routeSearch/rsType/pedestrian'
+        '/from/74.601900,42.877500/to/74.603000,42.876611';
+    expect(
+      twoGisWalkingRoute(start, finish).toString(),
+      'https://2gis.ru/bishkek$route',
+    );
+    expect(
+      twoGisWalkingRoute(start, finish, app: true).toString(),
+      'dgis://2gis.ru$route',
+    );
+  });
+  testWidgets('child empty workspace retains role and appearance', (
+    tester,
+  ) async {
+    final store = _Store(mode: 'child', demo: false);
+    await _openApp(tester, store: store);
+    expect(find.text('No tracker connected'), findsOneWidget);
+    expect(find.text('Family account'), findsNothing);
+    await tap(tester, find.byTooltip('Appearance'));
+    await tap(tester, find.text('Dark'));
+    expect(store.read('appearance'), 'dark');
+    expect(
+      Theme.of(tester.element(find.text('No tracker connected'))).brightness,
+      Brightness.dark,
+    );
+    await tap(tester, find.text('Try demo mode'));
+    expect(find.text('Demo mode'), findsOneWidget);
+    await tap(tester, find.text('Exit demo mode'));
+    expect(find.text('No tracker connected'), findsOneWidget);
+    expect(store.read('mode'), 'child');
+  });
+
   testWidgets('onboarding walks through location, zones and role selection', (
     tester,
   ) async {
@@ -80,15 +120,20 @@ void main() {
     await tap(tester, find.text('Get started'));
     await tap(tester, find.text('Get started').last);
     expect(store.read('mode'), 'parent');
+    expect(find.text('No tracker connected'), findsOneWidget);
+    expect(find.text('Ayan'), findsNothing);
+    expect(find.text('Family account'), findsOneWidget);
+    await tap(tester, find.text('Try demo mode'));
+    expect(store.read('demoMode'), 'true');
     expect(nav('Map'), findsOneWidget);
-    expect(find.text('Sample location'), findsOneWidget);
+    expect(find.text('Demo mode'), findsOneWidget);
   });
 
   testWidgets('desktop map and sidebar fit the available width', (
     tester,
   ) async {
     await _openApp(tester, size: const Size(1280, 720));
-    expect(find.text('SafeTrack'), findsOneWidget);
+    expect(find.text('Salvus'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(
       tester.getSize(find.byKey(const ValueKey('desktop-sidebar'))).width,
@@ -109,10 +154,31 @@ void main() {
     expect(nav('Places'), findsOneWidget);
     expect(nav('Settings'), findsOneWidget);
     expect(find.text('Last known location'), findsOneWidget);
-    expect(find.text('Today, 14:32 · ±18 m'), findsOneWidget);
+    expect(find.textContaining('±18 m'), findsOneWidget);
     expect(find.text('82%'), findsOneWidget);
     expect(find.text('Online · LTE'), findsOneWidget);
-    expect(find.text('Open in Google Maps'), findsOneWidget);
+    final handle = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == 'Expand or collapse tracker details',
+    );
+    final sheet = tester
+        .widget<DraggableScrollableSheet>(find.byType(DraggableScrollableSheet))
+        .controller!;
+    final before = sheet.size;
+    await tester.timedDrag(
+      handle,
+      const Offset(0, -380),
+      const Duration(milliseconds: 450),
+    );
+    await tester.pumpAndSettle();
+    expect(sheet.size, greaterThan(before));
+    await tap(tester, find.text('Directions'));
+    expect(find.text('Google Maps'), findsOneWidget);
+    expect(find.text('2GIS'), findsOneWidget);
+    expect(find.text('Apple Maps'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tap(tester, nav('Settings'));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -171,6 +237,7 @@ void main() {
       await _openApp(tester, store: store, repo: repo);
       expect(find.text('Sample connection active'), findsOneWidget);
       await tap(tester, find.text('Disconnect'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Disconnect'));
       expect(store.read('childConnected'), 'false');
       expect(find.text('Switch mode'), findsNothing);
       expect(store.read('mode'), 'child');
@@ -212,20 +279,27 @@ void main() {
       expect(zone.sideMeters, 400);
       await tap(tester, nav('Map'));
       expect(
-        tester.widget<TrackerMap>(find.byType(TrackerMap)).additionalZones.length,
+        tester
+            .widget<TrackerMap>(find.byType(TrackerMap))
+            .additionalZones
+            .length,
         1,
       );
 
       await tester.pumpWidget(const SizedBox());
       await _openApp(tester, store: store);
       expect(
-        tester.widget<TrackerMap>(find.byType(TrackerMap)).additionalZones.length,
+        tester
+            .widget<TrackerMap>(find.byType(TrackerMap))
+            .additionalZones
+            .length,
         1,
       );
       await tap(tester, nav('Places'));
       expect(find.text('School'), findsOneWidget);
       expect(find.text('Sports'), findsOneWidget);
-      await tap(tester, find.byTooltip('Remove safe zone').first);
+      await tap(tester, find.byTooltip('Place actions').first);
+      await tap(tester, find.text('Remove safe zone'));
       await tap(tester, find.widgetWithText(FilledButton, 'Remove safe zone'));
       expect(
         SavedPlace.restore(store.read('places'), null).single.name,
@@ -265,7 +339,7 @@ void main() {
     expect(repo.battery, 82);
     repo.select(TrackerStatus.stale);
     expect(repo.location?.isStale, true);
-    expect(repo.location?.accuracy, 32);
+    expect(repo.location?.accuracy, 18);
     repo.select(TrackerStatus.lowBattery);
     expect(repo.battery, 18);
     repo.remove();
@@ -278,6 +352,117 @@ void main() {
     );
     expect(repo.status, TrackerStatus.fresh);
     repo.dispose();
+  });
+
+  test(
+    'simulation persists readings, route and alerts with their timestamps',
+    () {
+      final store = _Store();
+      var time = DateTime(2026, 12, 5, 12);
+      final repo = MockTrackerRepository(store: store, clock: () => time);
+      final home = SafeZone(
+        center: MapPoint.demo(repo.location),
+        sideMeters: 100,
+      );
+      expect(home.positionOf(repo.location), ZonePosition.inside);
+      time = time.add(const Duration(minutes: 1));
+      repo.select(TrackerStatus.lowBattery);
+      repo.advanceLocation();
+      expect(home.positionOf(repo.location), ZonePosition.outside);
+      final fix = repo.location!.observedAt;
+      final contact = repo.lastContactAt;
+      time = time.add(const Duration(minutes: 7));
+      repo.select(TrackerStatus.offline);
+      expect(repo.location!.observedAt, fix);
+      expect(repo.lastContactAt, contact);
+      expect(repo.battery, 18);
+      expect(repo.location!.isStale, true);
+      expect(repo.startSos(), SosDemoState.offline);
+      expect(repo.events.first.at, time.toUtc());
+      expect(repo.alert?.kind, TrackerEventKind.sosUnconfirmed);
+      repo.dispose();
+
+      final restored = MockTrackerRepository(store: store, clock: () => time);
+      expect(restored.location!.observedAt, fix);
+      expect(restored.events.map((event) => event.kind), [
+        TrackerEventKind.sosUnconfirmed,
+        TrackerEventKind.offline,
+        TrackerEventKind.lowBattery,
+      ]);
+      expect(restored.visitsOn(time).map((visit) => visit.$1), [
+        SampleStop.home,
+        SampleStop.school,
+      ]);
+      restored.dismissAlert();
+      restored.select(TrackerStatus.unavailable);
+      expect(restored.location, isNull);
+      expect(restored.lastContactAt, time.toUtc());
+      expect(restored.visitsOn(time).length, 2);
+      final reloaded = MockTrackerRepository(store: store, clock: () => time);
+      expect(reloaded.alert, isNull);
+      expect(reloaded.events.length, 3);
+      reloaded.remove();
+      expect(reloaded.visitsOn(time), isEmpty);
+      expect(reloaded.events, isEmpty);
+      restored.dispose();
+      reloaded.dispose();
+    },
+  );
+
+  testWidgets('preview route and SOS alert appear on map and in activity', (
+    tester,
+  ) async {
+    final repo = MockTrackerRepository();
+    addTearDown(repo.dispose);
+    await _openApp(tester, repo: repo);
+    await openTrackerTools(tester);
+    await tap(tester, find.text('Simulate next stop'));
+    expect(find.text('Sample stop: School'), findsOneWidget);
+    final sending = repo.advanceSos(repo.startSos());
+    expect(repo.advanceSos(sending), SosDemoState.acknowledged);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tap(tester, nav('Map'));
+    expect(find.text('SOS test acknowledged'), findsOneWidget);
+    await tap(tester, nav('Activity'));
+    expect(find.text('School'), findsWidgets);
+    expect(find.text('Daily timeline'), findsOneWidget);
+    final outcome = find.text('SOS test acknowledged');
+    expect(outcome, findsOneWidget);
+    expect(
+      tester.getTopLeft(outcome).dy,
+      lessThan(tester.getTopLeft(find.text('Days visited by place')).dy),
+    );
+  });
+
+  testWidgets('demo reset restores fictional defaults and keeps the role', (
+    tester,
+  ) async {
+    final store = _Store();
+    final repo = MockTrackerRepository(store: store);
+    addTearDown(repo.dispose);
+    repo.select(TrackerStatus.lowBattery);
+    repo.advanceLocation();
+    repo.changePreferences(network: false);
+    await _openApp(tester, store: store, repo: repo);
+    await tap(tester, nav('Settings'));
+    await tester.scrollUntilVisible(find.text('Developer tools'), 320);
+    await tap(tester, find.text('Developer tools'));
+    await tap(tester, find.text('Reset demo'));
+    await tap(tester, find.text('Cancel'));
+    expect(repo.battery, 18);
+    await tap(tester, find.text('Reset demo'));
+    await tap(tester, find.widgetWithText(FilledButton, 'Reset demo'));
+    expect(repo.status, TrackerStatus.fresh);
+    expect(repo.stop, SampleStop.home);
+    expect(repo.battery, 82);
+    expect(repo.events, isEmpty);
+    expect(repo.notifyNetwork, isTrue);
+    expect(SavedPlace.restore(store.read('places'), null), hasLength(3));
+    expect(store.read('mode'), 'parent');
+    expect(store.read('language'), 'en');
   });
 
   test('loss of connectivity during SOS prevents acknowledgement', () {
@@ -307,8 +492,10 @@ void main() {
       await tap(tester, find.text('Close'));
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tap(tester, nav('Map'));
-      expect(find.text('Today, 14:20 · ±24 m'), findsOneWidget);
+      expect(find.textContaining('±18 m'), findsOneWidget);
     },
   );
 
@@ -347,8 +534,12 @@ void main() {
         await tester.pump();
         expect(find.text(label), findsWidgets);
       }
+      await tap(
+        tester,
+        find.bySemanticsLabel('Expand or collapse tracker details'),
+      );
       await tap(tester, find.text('Try again'));
-      expect(find.text('Today, 14:32 · ±18 m'), findsOneWidget);
+      expect(find.textContaining('±18 m'), findsOneWidget);
     },
   );
 
@@ -364,6 +555,10 @@ void main() {
     await tap(tester, find.text('Русский'));
     expect(nav('Карта'), findsOneWidget);
     expect(store.read('language'), 'ru');
+    await tap(tester, find.byTooltip('Язык интерфейса'));
+    await tap(tester, find.text('Кыргызча'));
+    expect(nav('Жөндөөлөр'), findsOneWidget);
+    expect(store.read('language'), 'ky');
   });
 
   testWidgets(
@@ -399,6 +594,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Get started'), 180);
     await tap(tester, find.text('Get started'));
     await tap(tester, find.text('Get started').last);
+    await tester.scrollUntilVisible(find.text('Try demo mode'), 180);
+    await tap(tester, find.text('Try demo mode'));
     for (final label in ['Places', 'Activity', 'Settings', 'Map']) {
       await tap(tester, nav(label));
       expect(tester.takeException(), isNull);

@@ -1,14 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../app/design.dart';
 import '../data/mock_tracker_repository.dart';
 import '../maps/map_model.dart';
 import '../maps/tracker_map.dart';
+import 'directions_sheet.dart';
 
-class MapScreen extends StatelessWidget {
+class MapScreen extends StatefulWidget {
   const MapScreen({
     super.key,
     required this.repo,
@@ -16,6 +19,7 @@ class MapScreen extends StatelessWidget {
     required this.onPair,
     required this.onPlaces,
     required this.interactiveMaps,
+    this.brand,
   });
 
   final MockTrackerRepository repo;
@@ -23,195 +27,403 @@ class MapScreen extends StatelessWidget {
   final VoidCallback onPair;
   final VoidCallback onPlaces;
   final bool interactiveMaps;
+  final Widget? brand;
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  final sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    sheet.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final position = widget.repo.location;
+    final active =
+        widget.places
+            .where(
+              (place) => place.zone.positionOf(position) == ZonePosition.inside,
+            )
+            .firstOrNull ??
+        widget.places.firstOrNull;
+    final others = [
+      for (final place in widget.places)
+        if (place != active) place.zone,
+    ];
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final sideBySide = bounds.maxWidth >= 690;
+        final map = TrackerMap(
+          key: const ValueKey('dashboard-map'),
+          sample: position,
+          status: widget.repo.status,
+          zone: active?.zone,
+          additionalZones: others,
+          interactive: widget.interactiveMaps,
+          edgeToEdge: true,
+          attributionAboveSheet: !sideBySide,
+          overlayTop: sideBySide ? 12 : 64,
+          illustration: DemoMap(
+            sample: position,
+            status: widget.repo.status,
+            zone: active?.zone,
+            additionalZones: others,
+            edgeToEdge: true,
+            overlayTop: sideBySide ? 12 : 64,
+          ),
+        );
+        final details = _TrackerDetails(
+          repo: widget.repo,
+          place: active,
+          onPair: widget.onPair,
+          onPlaces: widget.onPlaces,
+        );
+        if (sideBySide) {
+          return Row(
+            children: [
+              Expanded(child: map),
+              SizedBox(
+                width: 326,
+                child: Material(
+                  color: context.colors.surface,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                    children: [details],
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
+        final initial = (246 / bounds.maxHeight).clamp(.32, .62);
+        final minimum = (104 / bounds.maxHeight).clamp(.16, initial);
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final detailsHeight =
+            344.0 +
+            (widget.repo.alert == null ? 0 : 82) +
+            (position?.isStale == true ? 40 : 0);
+        final expanded = (detailsHeight * scale / bounds.maxHeight).clamp(
+          initial + .06,
+          .70,
+        );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedBuilder(
+              animation: sheet,
+              child: map,
+              builder: (context, map) {
+                final extent = sheet.isAttached ? sheet.size : initial;
+                return Positioned.fill(
+                  bottom: bounds.maxHeight * extent - 12,
+                  child: map!,
+                );
+              },
+            ),
+            if (widget.brand case final mark?)
+              PositionedDirectional(
+                start: 14,
+                top: 10,
+                child: Material(
+                  color: context.colors.surface,
+                  borderRadius: BorderRadius.circular(SafeRadius.control),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: mark,
+                  ),
+                ),
+              ),
+            DraggableScrollableSheet(
+              controller: sheet,
+              minChildSize: minimum,
+              initialChildSize: initial,
+              maxChildSize: expanded,
+              snap: true,
+              snapSizes: [if (initial > minimum) initial],
+              shouldCloseOnMinExtent: false,
+              builder: (context, scroll) => PointerInterceptor(
+                child: Material(
+                  color: context.colors.surface,
+                  elevation: 12,
+                  clipBehavior: Clip.antiAlias,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(SafeRadius.sheet),
+                    ),
+                  ),
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(
+                      dragDevices: {
+                        PointerDeviceKind.touch,
+                        PointerDeviceKind.mouse,
+                        PointerDeviceKind.stylus,
+                        PointerDeviceKind.trackpad,
+                      },
+                    ),
+                    child: ListView(
+                      controller: scroll,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                      children: [
+                        _SheetHandle(
+                          onTap: () {
+                            if (!sheet.isAttached) return;
+                            final target = sheet.size > initial + .03
+                                ? initial
+                                : expanded;
+                            HapticFeedback.selectionClick();
+                            sheet.animateTo(
+                              target,
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                            );
+                          },
+                        ),
+                        details,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        height: 48,
+        child: Semantics(
+          label: context.strings.trackerSheet,
+          button: true,
+          onTap: onTap,
+          child: InkWell(
+            excludeFromSemantics: true,
+            onTap: onTap,
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: context.colors.muted,
+                  borderRadius: BorderRadius.circular(SafeRadius.pill),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrackerDetails extends StatelessWidget {
+  const _TrackerDetails({
+    required this.repo,
+    required this.place,
+    required this.onPair,
+    required this.onPlaces,
+  });
+  final MockTrackerRepository repo;
+  final SavedPlace? place;
+  final VoidCallback onPair;
+  final VoidCallback onPlaces;
 
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final status = repo.status;
     final sample = repo.location;
-    final active =
-        places
-            .where(
-              (place) => place.zone.positionOf(sample) == ZonePosition.inside,
-            )
-            .firstOrNull ??
-        places.firstOrNull;
-    final zone = active?.zone;
-    final otherZones = [
-      for (final place in places)
-        if (place != active) place.zone,
-    ];
-    final size = MediaQuery.sizeOf(context);
-    final wide = size.width >= SafeLayout.desktopBreakpoint;
-    final map = SizedBox(
-      key: const ValueKey('dashboard-map'),
-      height: wide
-          ? (size.height - 114).clamp(430, 860).toDouble()
-          : (size.height * .47).clamp(295, 680).toDouble(),
-      child: TrackerMap(
-        sample: sample,
-        status: status,
-        zone: zone,
-        additionalZones: otherZones,
-        interactive: interactiveMaps,
-        illustration: DemoMap(
-          sample: sample,
-          status: status,
-          zone: zone,
-          additionalZones: otherZones,
-        ),
-      ),
-    );
-    final details = Column(
+    final status = repo.status;
+    final battery = repo.battery;
+    final connectionColor = repo.isOffline
+        ? context.colors.offline
+        : context.colors.success;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (sample == null)
-          StatusPanel(
-            status,
-            action: switch (status) {
-              TrackerStatus.empty => FilledButton.icon(
-                onPressed: onPair,
-                icon: const Icon(SafeIcons.addTracker),
-                label: Text(s.pairTracker),
-              ),
-              TrackerStatus.error => OutlinedButton(
-                onPressed: () => repo.select(TrackerStatus.fresh),
-                child: Text(s.retry),
-              ),
-              _ => null,
-            },
-          )
-        else
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const CircleAvatar(
-                      backgroundColor: primaryContainer,
-                      foregroundColor: primary,
-                      radius: 22,
-                      child: Icon(Icons.person_outline_rounded),
-                    ),
-                    const SizedBox(width: SafeSpace.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s.ayan, style: context.type.titleLarge),
-                          Text(s.sampleLocation, style: context.type.bodySmall),
-                        ],
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: context.colors.primaryContainer,
+              foregroundColor: context.colors.primary,
+              child: Icon(Icons.person_outline_rounded),
+            ),
+            const SizedBox(width: SafeSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    repo.hasTracker ? s.ayan : s.empty,
+                    style: context.type.headlineSmall,
+                  ),
+                  if (repo.hasDeviceData)
+                    Text(
+                      networkLabel(s, repo),
+                      style: context.type.bodySmall?.copyWith(
+                        color: connectionColor,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: SafeSpace.md),
-                Text(s.sample, style: context.type.labelLarge),
-                Text(
-                  '${locationTime(s, status)} · ±${sample.accuracy} ${s.metersUnit}',
-                  style: context.type.bodySmall,
-                ),
-                if (status != TrackerStatus.fresh) ...[
-                  const SizedBox(height: SafeSpace.sm),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: StatusTag(status),
-                  ),
                 ],
-                const SizedBox(height: SafeSpace.sm),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    onPressed: () => _openMaps(context, MapPoint.demo(sample)),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                    label: Text(s.openGoogleMaps),
-                  ),
+              ),
+            ),
+            if (battery != null) ...[
+              const SizedBox(width: SafeSpace.sm),
+              Semantics(
+                label: s.sampleBattery,
+                child: Tag(
+                  '$battery%',
+                  battery < 20 ? SafeIcons.batteryAlert : SafeIcons.battery,
+                  accent: battery < 20
+                      ? context.colors.warning
+                      : context.colors.primary,
                 ),
-              ],
-            ),
-          ),
-        if (repo.hasDeviceData) ...[
-          const SizedBox(height: SafeSpace.md),
-          _TrackerHealth(repo: repo),
-        ],
-        const SizedBox(height: SafeSpace.md),
-        Panel(
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SafeRadius.card),
-            ),
-            leading: const Icon(Icons.crop_square_rounded, color: primary),
-            title: Text(
-              active == null || active.name.isEmpty ? s.safeZone : active.name,
-            ),
-            subtitle: Text(
-              zone == null
-                  ? s.addZone
-                  : zoneLabel(context, zone.positionOf(sample)),
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: onPlaces,
-          ),
-        ),
-      ],
-    );
-
-    return PageList(
-      maxWidth: wide ? 1500 : 720,
-      inset: wide ? SafeSpace.xl : SafeSpace.md,
-      storageKey: const PageStorageKey('map'),
-      children: [
-        if (wide) ...[
-          SectionHeading(s.map, ''),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: map),
-              const SizedBox(width: SafeSpace.lg),
-              SizedBox(width: 300, child: details),
+              ),
             ],
-          ),
-        ] else ...[
-          map,
-          const SizedBox(height: SafeSpace.md),
-          details,
-        ],
-      ],
-    );
-  }
-
-  Future<void> _openMaps(BuildContext context, MapPoint point) async {
-    final url = point.googleMapsUrl;
-    try {
-      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {
-      // A browser or platform may block the handoff.
-    }
-    if (!context.mounted) return;
-    final s = context.strings;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.openGoogleMaps),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s.linkUnavailable),
-            const SizedBox(height: SafeSpace.md),
-            SelectableText(url.toString()),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(s.close),
+        const SizedBox(height: SafeSpace.md),
+        if (repo.alert case final alert?) ...[
+          Semantics(
+            liveRegion: true,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                Icons.notifications_outlined,
+                color: trackerEventColor(context, alert.kind),
+              ),
+              title: Text(trackerEventTitle(s, alert.kind)),
+              subtitle: Text(sampleTime(context, alert.at)),
+              trailing: IconButton(
+                tooltip: s.close,
+                onPressed: repo.dismissAlert,
+                icon: const Icon(Icons.close),
+              ),
+            ),
           ),
+          const SizedBox(height: SafeSpace.sm),
         ],
-      ),
+        if (sample != null) ...[
+          Text(s.sample, style: context.type.labelLarge),
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Tooltip(
+                message: sampleTime(context, sample.observedAt),
+                child: Text(
+                  relativeSampleTime(s, repo.now, sample.observedAt),
+                  style: context.type.bodySmall,
+                ),
+              ),
+              Text(
+                s.gpsAccuracy('±${sample.accuracy} ${s.metersUnit}'),
+                style: context.type.bodySmall,
+              ),
+            ],
+          ),
+          if (status != TrackerStatus.fresh || sample.isStale)
+            Padding(
+              padding: const EdgeInsets.only(top: SafeSpace.sm),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: StatusTag(
+                  sample.isStale && !repo.isOffline
+                      ? TrackerStatus.stale
+                      : status,
+                ),
+              ),
+            ),
+          const SizedBox(height: SafeSpace.md),
+          FilledButton.icon(
+            onPressed: () => showDirections(context, MapPoint.demo(sample)),
+            icon: const Icon(Icons.directions_outlined, size: 20),
+            label: Text(s.directions),
+          ),
+        ] else ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: StatusTag(status),
+          ),
+          const SizedBox(height: SafeSpace.sm),
+          Text(status.detail(s)),
+          if (status == TrackerStatus.empty)
+            FilledButton(onPressed: onPair, child: Text(s.pairTracker)),
+          if (status == TrackerStatus.error)
+            OutlinedButton(
+              onPressed: () => repo.select(TrackerStatus.fresh),
+              child: Text(s.retry),
+            ),
+        ],
+        const Divider(height: SafeSpace.xxl),
+        if (repo.hasDeviceData)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.schedule_outlined,
+              color: context.colors.primary,
+            ),
+            title: Text(s.updateDetails),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (dialog) => AlertDialog(
+                scrollable: true,
+                title: Text(s.updateDetails),
+                content: Text(
+                  [
+                    if (sample != null)
+                      '${s.sample}: ${sampleTime(context, sample.observedAt)}',
+                    s.sampleLastContact(
+                      sampleTime(context, repo.lastContactAt),
+                    ),
+                  ].join('\n\n'),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog),
+                    child: Text(s.close),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            Icons.crop_square_rounded,
+            color: context.colors.primary,
+          ),
+          title: Text(
+            place == null || place!.name.isEmpty ? s.safeZone : place!.name,
+          ),
+          subtitle: Text(
+            place == null
+                ? s.addZone
+                : zoneLabel(context, place!.zone.positionOf(sample)),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: onPlaces,
+        ),
+      ],
     );
   }
 }
@@ -236,6 +448,8 @@ class DemoMap extends StatefulWidget {
     this.cameraCenter,
     this.onPick,
     this.showControls = true,
+    this.edgeToEdge = false,
+    this.overlayTop = 12,
   });
   final LocationSample? sample;
   final TrackerStatus status;
@@ -244,6 +458,8 @@ class DemoMap extends StatefulWidget {
   final MapPoint? cameraCenter;
   final ValueChanged<MapPoint>? onPick;
   final bool showControls;
+  final bool edgeToEdge;
+  final double overlayTop;
 
   @override
   State<DemoMap> createState() => _DemoMapState();
@@ -271,9 +487,11 @@ class _DemoMapState extends State<DemoMap> {
     final s = context.strings;
     final sample = widget.sample;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(SafeRadius.map),
+      borderRadius: BorderRadius.circular(
+        widget.edgeToEdge ? 0 : SafeRadius.map,
+      ),
       child: ColoredBox(
-        color: mapBackground,
+        color: context.colors.mapBackground,
         child: LayoutBuilder(
           builder: (context, bounds) {
             final size = Size(bounds.maxWidth, bounds.maxHeight);
@@ -311,6 +529,7 @@ class _DemoMapState extends State<DemoMap> {
                             Positioned.fill(
                               child: CustomPaint(
                                 painter: _MapPainter(
+                                  colors: context.colors,
                                   sample: sample,
                                   labels: [s.park, s.square, s.river, s.lane],
                                   zone: widget.zone,
@@ -326,11 +545,11 @@ class _DemoMapState extends State<DemoMap> {
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     border: Border.all(
-                                      color: primary,
+                                      color: context.colors.primary,
                                       width: 3,
                                     ),
                                     shape: BoxShape.circle,
-                                    color: onPrimary,
+                                    color: context.colors.onPrimary,
                                     boxShadow: const [
                                       BoxShadow(
                                         color: Color(0x30000000),
@@ -339,12 +558,12 @@ class _DemoMapState extends State<DemoMap> {
                                       ),
                                     ],
                                   ),
-                                  child: const SizedBox.square(
+                                  child: SizedBox.square(
                                     dimension: 42,
                                     child: Icon(
                                       Icons.person,
                                       size: 22,
-                                      color: ink,
+                                      color: context.colors.ink,
                                     ),
                                   ),
                                 ),
@@ -357,21 +576,23 @@ class _DemoMapState extends State<DemoMap> {
                 ),
                 if (widget.showControls)
                   Positioned(
-                    top: 12,
+                    top: widget.overlayTop,
                     left: 12,
                     right: 68,
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: Material(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(SafeRadius.map),
-                        child: Tag(s.mapLedger, Icons.layers_outlined),
+                        color: context.colors.surface,
+                        borderRadius: BorderRadius.circular(
+                          widget.edgeToEdge ? 0 : SafeRadius.map,
+                        ),
+                        child: Tag(s.demoModeLabel, SafeIcons.demo),
                       ),
                     ),
                   ),
                 if (widget.showControls)
                   Positioned(
-                    top: 12,
+                    top: widget.overlayTop,
                     right: 12,
                     child: MapControls(
                       hasTracker: marker != null || widget.cameraCenter != null,
@@ -425,12 +646,12 @@ class _DemoMapState extends State<DemoMap> {
                   Center(
                     child: Material(
                       shape: const CircleBorder(),
-                      color: surface,
+                      color: context.colors.surface,
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Icon(
                           widget.status.icon,
-                          color: widget.status.accent,
+                          color: widget.status.accent(context),
                           size: 32,
                         ),
                       ),
@@ -447,6 +668,7 @@ class _DemoMapState extends State<DemoMap> {
 
 class _MapPainter extends CustomPainter {
   const _MapPainter({
+    required this.colors,
     required this.sample,
     required this.labels,
     required this.zone,
@@ -459,11 +681,13 @@ class _MapPainter extends CustomPainter {
   final List<SafeZone> additionalZones;
   final _MapProjection projection;
 
+  final SalvusColors colors;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 360, size.height / 380);
-    final paint = Paint()..color = mapBackground;
+    final paint = Paint()..color = colors.mapBackground;
     canvas.drawRect(const Rect.fromLTWH(-80, -90, 520, 560), paint);
     canvas.save();
     canvas.translate(182, 174);
@@ -473,8 +697,12 @@ class _MapPainter extends CustomPainter {
         final x = col * 64.0;
         final y = row * 47.0;
         paint.color = (row + col) % 3 == 0
-            ? const Color(0xff172b2e)
-            : const Color(0xff192e31);
+            ? (colors.isLight
+                  ? const Color(0xffe1ebe8)
+                  : const Color(0xff172b2e))
+            : (colors.isLight
+                  ? const Color(0xffe9f0ee)
+                  : const Color(0xff192e31));
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(x + 5, y + 5, 54, 37),
@@ -482,7 +710,9 @@ class _MapPainter extends CustomPainter {
           ),
           paint,
         );
-        paint.color = const Color(0xff21383b);
+        paint.color = (colors.isLight
+            ? const Color(0xffc6d8d4)
+            : const Color(0xff21383b));
         for (var unit = 0; unit < 3; unit++) {
           canvas.drawRRect(
             RRect.fromRectAndRadius(
@@ -500,7 +730,9 @@ class _MapPainter extends CustomPainter {
       }
     }
     paint
-      ..color = const Color(0xff365155)
+      ..color = (colors.isLight
+          ? const Color(0xffa7c0bd)
+          : const Color(0xff365155))
       ..strokeWidth = 6;
     for (var i = -5; i < 7; i++) {
       canvas.drawLine(Offset(-370, i * 47), Offset(380, i * 47), paint);
@@ -514,7 +746,9 @@ class _MapPainter extends CustomPainter {
       ..lineTo(71, 127)
       ..quadraticBezierTo(40, 129, -20, 108)
       ..close();
-    paint.color = const Color(0xff1b3430);
+    paint.color = (colors.isLight
+        ? const Color(0xffcde4d4)
+        : const Color(0xff1b3430));
     canvas.drawPath(park, paint);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -530,7 +764,9 @@ class _MapPainter extends CustomPainter {
     paint
       ..style = PaintingStyle.stroke
       ..strokeWidth = 28
-      ..color = const Color(0xff254b53);
+      ..color = (colors.isLight
+          ? const Color(0xff8ebdc6)
+          : const Color(0xff254b53));
     canvas.drawPath(river, paint);
     final avenue = Path()
       ..moveTo(-80, 302)
@@ -538,22 +774,32 @@ class _MapPainter extends CustomPainter {
       ..cubicTo(260, 201, 319, 214, 430, 128);
     paint
       ..strokeWidth = 13
-      ..color = const Color(0xff263e42);
+      ..color = (colors.isLight
+          ? const Color(0xffb9d2ce)
+          : const Color(0xff263e42));
     canvas.drawPath(avenue, paint);
     paint
       ..strokeWidth = 9
-      ..color = const Color(0xff516e70);
+      ..color = (colors.isLight
+          ? const Color(0xff7faaa4)
+          : const Color(0xff516e70));
     canvas.drawPath(avenue, paint);
     paint.style = PaintingStyle.fill;
     canvas.restore();
     for (final area in [?zone, ...additionalZones]) {
       final path = Path()
         ..addPolygon(area.outline.map(projection.project).toList(), true);
-      canvas.drawPath(path, Paint()..color = const Color(0x3870c9ba));
       canvas.drawPath(
         path,
         Paint()
-          ..color = primary
+          ..color = (colors.isLight
+              ? const Color(0x3814796e)
+              : const Color(0x3870c9ba)),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = colors.primary
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
@@ -568,8 +814,10 @@ class _MapPainter extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
           text: labels[i],
-          style: const TextStyle(
-            color: Color(0xffabbdbd),
+          style: TextStyle(
+            color: (colors.isLight
+                ? const Color(0xff425e60)
+                : const Color(0xffabbdbd)),
             fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
@@ -595,13 +843,16 @@ class _MapPainter extends CustomPainter {
       canvas.drawCircle(
         center,
         radius,
-        Paint()..color = const Color(0x2970c9ba),
+        Paint()
+          ..color = (colors.isLight
+              ? const Color(0x2914796e)
+              : const Color(0x2970c9ba)),
       );
       canvas.drawCircle(
         center,
         radius,
         Paint()
-          ..color = primary
+          ..color = colors.primary
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );
@@ -610,6 +861,7 @@ class _MapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MapPainter oldDelegate) =>
+      oldDelegate.colors.isLight != colors.isLight ||
       oldDelegate.sample != sample ||
       oldDelegate.zone != zone ||
       oldDelegate.additionalZones != additionalZones ||
@@ -643,69 +895,4 @@ class _MapProjection {
             360 -
         180,
   );
-}
-
-class _TrackerHealth extends StatelessWidget {
-  const _TrackerHealth({required this.repo});
-
-  final MockTrackerRepository repo;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.strings;
-    final level = repo.battery;
-    final low = level != null && level < 20;
-    final accent = low ? warning : primary;
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                low ? SafeIcons.batteryAlert : SafeIcons.battery,
-                color: accent,
-              ),
-              const SizedBox(width: SafeSpace.sm),
-              Expanded(child: Text(s.sampleBattery)),
-              Text(
-                level == null ? s.unknown : '$level%',
-                style: context.type.titleLarge?.copyWith(color: accent),
-              ),
-            ],
-          ),
-          if (level != null) ...[
-            const SizedBox(height: SafeSpace.md),
-            LinearProgressIndicator(
-              value: level / 100,
-              minHeight: 6,
-              color: accent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ],
-          const Divider(height: SafeSpace.xxl),
-          Row(
-            children: [
-              Icon(
-                repo.isOffline
-                    ? Icons.cloud_off_outlined
-                    : Icons.signal_cellular_alt_rounded,
-                color: repo.isOffline ? muted : success,
-              ),
-              const SizedBox(width: SafeSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(networkLabel(s, repo), style: context.type.labelLarge),
-                    Text(s.sampleStatus, style: context.type.bodySmall),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

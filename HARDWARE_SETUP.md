@@ -1,4 +1,4 @@
-# Physical SafeTrack tracker setup
+# Physical Salvus tracker setup
 
 The public Flutter site is a demo. The physical setup screen is a separate workspace for a directly connected USB device. It does not feed the demo map or send device data to a server.
 
@@ -22,7 +22,7 @@ The documented GPIO mappings are reference assignments. Have a qualified adult v
 ## Local workflow
 
 1. Use a data USB cable and the board's ESP32-S3 UART-to-USB selection. Check the board-specific DIP diagram before applying power. Close Serial Monitor so only one client can access the port.
-2. In desktop Chrome or Edge, open SafeTrack on HTTPS or localhost. Go to **Устройство → Физический трекер**, then choose the ESP32-S3 serial port. The setup screen checks protocol, firmware and board identity.
+2. In desktop Chrome or Edge, open Salvus on HTTPS or localhost. Go to **Устройство → Физический трекер**, then choose the ESP32-S3 serial port. The setup screen checks protocol, firmware and board identity.
 3. With the verified board profile enabled, enter the device name and an authorized phone number. Use international format with a plus and 8–15 digits. Review the actual number and confirm consent.
 4. Press and release BOOT on the board within 20 seconds when prompted. A fresh debounced press is required. Contact details are saved on the board in NVS and are not read back by the app.
 5. Follow the wizard through SIM, GNSS and battery diagnostics. The device reports GNSS fix status without coordinates. Battery values appear only after a valid read on the verified V2 gauge profile.

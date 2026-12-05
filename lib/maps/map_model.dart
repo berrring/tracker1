@@ -22,10 +22,10 @@ class MapControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     return Material(
-      color: surface,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(SafeRadius.control),
-        side: const BorderSide(color: line),
+        side: BorderSide(color: context.colors.line),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

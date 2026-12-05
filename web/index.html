@@ -18,7 +18,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="SafeTrack Family location and tracker setup.">
+  <meta name="description" content="Salvus location and tracker setup.">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -35,16 +35,55 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="SafeTrack Family">
+  <meta name="apple-mobile-web-app-title" content="Salvus">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>SafeTrack Family</title>
+  <title>Salvus</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body { background-color: #f3f7f6; }
+    #salvus-launch {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 12px;
+      color: #14796e;
+      font: 600 24px system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background-color: #10191b; }
+      #salvus-launch { color: #70c9ba; }
+    }
+    body:has(flutter-view) #salvus-launch { display: none; }
+    body .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) {
+      background-color: #f3f7f6;
+      color: #132b2e;
+    }
+    body .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) a {
+      color: inherit;
+    }
+    body .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+      margin-bottom: 17px;
+      max-width: min(90vw, 320px);
+      font-size: 10px;
+      line-height: 15px;
+    }
+  </style>
 </head>
 <body>
+  <div id="salvus-launch" aria-hidden="true">
+    <svg width="72" height="72" viewBox="0 0 100 100" fill="none">
+      <path d="M50 7 Q36 18 14 24 V45 Q14 74 50 92 Q86 74 86 45 V24 Q64 18 50 7 Z"
+        stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M72 29 51 73 44 53 28 47 Z" fill="currentColor"/>
+    </svg>
+    Salvus
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

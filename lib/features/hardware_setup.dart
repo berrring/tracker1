@@ -209,7 +209,9 @@ class _HardwareSetupScreenState extends State<HardwareSetupScreen> {
                 Tag(
                   device == null ? s.hardwareDisconnected : s.hardwareConnected,
                   Icons.usb,
-                  accent: device == null ? offline : success,
+                  accent: device == null
+                      ? context.colors.offline
+                      : context.colors.success,
                 ),
               ],
             ),
@@ -225,7 +227,9 @@ class _HardwareSetupScreenState extends State<HardwareSetupScreen> {
                           height: 4,
                           margin: const EdgeInsets.symmetric(horizontal: 2),
                           decoration: BoxDecoration(
-                            color: index <= step ? primary : line,
+                            color: index <= step
+                                ? context.colors.primary
+                                : context.colors.line,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
