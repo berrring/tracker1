@@ -1,3 +1,11 @@
+# Checkpoint 12 — Core tracker simulation
+
+- Unified the fictional position, accuracy, battery, connection, and last contact in the local tracker repository. Offline and stale scenarios retain the last known fix. GPS unavailable keeps device contact visible with no usable position.
+- Tracker Preview Tools can advance through the same fictional stops shown on the map and in Activity. Saved zone status follows the last known sample. Activity shows dated visits and event history, and dismissible map alerts reflect SOS outcomes and the local battery and connection preferences.
+- Persisted readings, route history, and event timestamps across reloads. Demo data stays local. Existing Supabase account behavior, access policies, and firmware sources were preserved.
+- Flutter analyze, 30 Flutter tests, four MapGL tests, local Supabase Auth and database regression checks, and the firmware host test passed. The web build without Supabase settings succeeded.
+- For a run-through, open Settings, then Tracker Preview Tools. Simulate a stop, change the tracker state, and run a connected and offline SOS test. Check the map, a saved zone, and Activity after reload. Hosted email and session verification with dedicated test inboxes remains a separate follow-up.
+
 # Checkpoint 11 — Supabase integration
 
 - Kept the existing Settings account entry and onboarding role selection. Account setup now shows loading, missing configuration, or a retryable initialization error while the local tracker preview stays usable. The SDK restores sessions from its local storage and handles email callbacks with PKCE.

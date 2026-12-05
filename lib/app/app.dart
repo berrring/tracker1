@@ -49,7 +49,8 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   final accountConnection = ValueNotifier<Future<AccountServices>?>(null);
   AccountRepository? connectedAccount;
   late final store = widget.store ?? browserDemoStore();
-  late final repo = widget.repository ?? MockTrackerRepository(store: store);
+  late final repo =
+      widget.repository ?? MockTrackerRepository(store: store, tick: true);
   late Locale locale = switch (store.read('language')) {
     'en' => const Locale('en'),
     'ky' => const Locale('ky'),
@@ -355,7 +356,7 @@ class _ParentShellState extends State<_ParentShell> {
           onSave: widget.onSavePlaces,
           interactiveMaps: widget.interactiveMaps,
         ),
-        2 => const ActivityScreen(),
+        2 => ActivityScreen(repo: widget.repo),
         _ => SettingsScreen(
           repo: widget.repo,
           onPair: widget.onPair,

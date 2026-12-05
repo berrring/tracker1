@@ -59,21 +59,30 @@ extension StatusCopy on TrackerStatus {
   };
 }
 
-String locationTime(AppLocalizations s, TrackerStatus status) =>
-    switch (status) {
-      TrackerStatus.stale => s.staleTime,
-      TrackerStatus.offline => s.offlineTime,
-      _ => s.todayTime,
-    };
-
-String lastContact(AppLocalizations s, MockTrackerRepository repo) {
-  if (!repo.hasDeviceData) return s.unknown;
-  return switch (repo.status) {
-    TrackerStatus.offline => s.offlineAgo,
-    TrackerStatus.stale => s.old,
-    _ => s.recent,
-  };
+String sampleTime(BuildContext context, DateTime? value) {
+  if (value == null) return context.strings.unknown;
+  final local = value.toLocal();
+  final material = MaterialLocalizations.of(context);
+  final time = material.formatTimeOfDay(
+    TimeOfDay.fromDateTime(local),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+  return '${material.formatShortDate(local)} · $time';
 }
+
+String sampleStopTitle(AppLocalizations s, SampleStop stop) => switch (stop) {
+  SampleStop.home => s.sampleHome,
+  SampleStop.school => s.sampleSchool,
+  SampleStop.sports => s.sampleSports,
+};
+
+String trackerEventTitle(AppLocalizations s, TrackerEventKind kind) =>
+    switch (kind) {
+      TrackerEventKind.sosAcknowledged => s.demoSuccess,
+      TrackerEventKind.sosUnconfirmed => s.unconfirmed,
+      TrackerEventKind.lowBattery => s.low,
+      TrackerEventKind.offline => s.offline,
+    };
 
 String networkLabel(AppLocalizations s, MockTrackerRepository repo) =>
     repo.hasDeviceData ? (repo.isOffline ? s.offline : s.online) : s.unknown;

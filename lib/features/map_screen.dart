@@ -109,15 +109,21 @@ class MapScreen extends StatelessWidget {
                 const SizedBox(height: SafeSpace.md),
                 Text(s.sample, style: context.type.labelLarge),
                 Text(
-                  '${locationTime(s, status)} · ±${sample.accuracy} ${s.metersUnit}',
+                  '${sampleTime(context, sample.observedAt)} · ±${sample.accuracy} ${s.metersUnit}',
                   style: context.type.bodySmall,
                 ),
-                if (status != TrackerStatus.fresh) ...[
+                if (status != TrackerStatus.fresh || sample.isStale) ...[
                   const SizedBox(height: SafeSpace.sm),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: StatusTag(status),
+                    child: StatusTag(
+                      status == TrackerStatus.fresh
+                          ? TrackerStatus.stale
+                          : status,
+                    ),
                   ),
+                  if (sample.isStale && status == TrackerStatus.lowBattery)
+                    Text(s.staleDetail),
                 ],
                 const SizedBox(height: SafeSpace.sm),
                 Align(
@@ -164,6 +170,24 @@ class MapScreen extends StatelessWidget {
       inset: wide ? SafeSpace.xl : SafeSpace.md,
       storageKey: const PageStorageKey('map'),
       children: [
+        if (repo.alert case final alert?) ...[
+          Panel(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.notifications_outlined, color: primary),
+              title: Text(trackerEventTitle(s, alert.kind)),
+              subtitle: Text(
+                '${s.sampleTracker} · ${sampleTime(context, alert.at)}',
+              ),
+              trailing: IconButton(
+                tooltip: s.close,
+                onPressed: repo.dismissAlert,
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          ),
+          const SizedBox(height: SafeSpace.sm),
+        ],
         if (wide) ...[
           SectionHeading(s.map, ''),
           Row(
@@ -699,6 +723,12 @@ class _TrackerHealth extends StatelessWidget {
                   children: [
                     Text(networkLabel(s, repo), style: context.type.labelLarge),
                     Text(s.sampleStatus, style: context.type.bodySmall),
+                    Text(
+                      s.sampleLastContact(
+                        sampleTime(context, repo.lastContactAt),
+                      ),
+                      style: context.type.bodySmall,
+                    ),
                   ],
                 ),
               ),

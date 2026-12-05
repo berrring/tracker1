@@ -115,5 +115,25 @@
         "type": "int"
       }
     }
+  },
+  "sampleLastContact": "Акыркы үлгү байланыш: {time}",
+  "sampleStopNow": "Үлгү аялдама: {stop}",
+  "sampleNextStop": "Кийинки аялдаманы көрсөтүү",
+  "sampleNoVisits": "Бул күнү үлгү сапарлар жок.",
+  "sampleEventHistory": "Сыноо окуяларынын тарыхы",
+  "sampleNoEvents": "Бул мезгилде сыноо окуялары жок.",
+  "@sampleLastContact": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@sampleStopNow": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
   }
 }

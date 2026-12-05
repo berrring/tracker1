@@ -17,9 +17,6 @@
   "selector": "Select tracker",
   "selectTracker": "Family trackers",
   "sample": "Last known location",
-  "todayTime": "Today, 14:32",
-  "staleTime": "Today, 14:08",
-  "offlineTime": "Today, 14:20",
   "accuracyGood": "±18 m",
   "accuracyStale": "±32 m",
   "accuracyOffline": "±24 m",
@@ -39,7 +36,6 @@
   "error": "Couldn’t load data",
   "recent": "24 sec ago",
   "old": "24 min ago",
-  "offlineAgo": "12 min ago",
   "lastContact": "Last contact",
   "unknown": "No data",
   "park": "Leaf Garden",
@@ -66,7 +62,7 @@
   "preferences": "Notifications",
   "notifyBattery": "Low battery",
   "notifyNetwork": "Loss of connection",
-  "notifyDetail": "Preferences are saved on this device. Push alerts are unavailable.",
+  "notifyDetail": "In-app alerts use local preferences. Push alerts are unavailable.",
   "remove": "Remove tracker",
   "removePrompt": "Remove this sample tracker from the map and devices?",
   "cancel": "Cancel",
@@ -118,7 +114,6 @@
   "demoAck": "Test acknowledged",
   "demoSuccess": "SOS test acknowledged",
   "demoSuccessDetail": "This is a simulation of the interface. No real message was sent.",
-  "offlineLast": "Last contact with tracker: 12 min ago.",
   "unconfirmed": "SOS unconfirmed.",
   "noDelivery": "There is no evidence that the signal was delivered.",
   "hardwareTitle": "Physical tracker",
@@ -291,6 +286,26 @@
     "placeholders": {
       "number": {
         "type": "int"
+      }
+    }
+  },
+  "sampleLastContact": "Last sample contact: {time}",
+  "sampleStopNow": "Sample stop: {stop}",
+  "sampleNextStop": "Simulate next stop",
+  "sampleNoVisits": "No sample visits for this date.",
+  "sampleEventHistory": "Simulated event history",
+  "sampleNoEvents": "No simulated events for this period.",
+  "@sampleLastContact": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@sampleStopNow": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
       }
     }
   }
