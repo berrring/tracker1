@@ -1,3 +1,11 @@
+# Checkpoint 13 — Main mobile redesign
+
+- Kept the Midnight Teal palette and Inter. Verified glyph coverage for English, Russian, and Kyrgyz, translated the new interface, and enabled Kyrgyz as an app locale with a Russian fallback for framework strings Flutter does not provide in Kyrgyz.
+- Reworked the map into an edge-to-edge mobile layout with a draggable tracker sheet, compact controls, visible sample and stale states, and a responsive side panel on desktop. Directions use fictional endpoints and offer 2GIS, Google Maps, and Apple Maps on iOS, with a copy link fallback for failed launches.
+- Redesigned Places with a zone overview, improved editor sizing and deletion confirmation, grouped Settings, moved USB and simulation controls into Developer Tools, and made Activity a daily timeline above the visit statistics.
+- Flutter analyze, 30 Flutter tests, four MapGL adapter regressions, and the web build passed. The APK ran on the Android emulator. Android and browser captures are in `build/screenshots-redesign/`. Supabase account code, migrations, RLS, and firmware were preserved.
+- Next: verify the iOS build and Apple Maps on a device. Verify 2GIS navigation with the app installed and the web fallback in a supported browser. Direct requests to the provider from this test environment returned HTTP 403.
+
 # Checkpoint 12 — Core tracker simulation
 
 - Unified the fictional position, accuracy, battery, connection, and last contact in the local tracker repository. Offline and stale scenarios retain the last known fix. GPS unavailable keeps device contact visible with no usable position.

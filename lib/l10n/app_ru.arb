@@ -9,7 +9,7 @@
   "language": "Язык интерфейса",
   "russian": "Русский",
   "english": "English",
-  "kyrgyz": "Кыргызча · русский интерфейс",
+  "kyrgyz": "Кыргызча",
   "ayan": "Аян",
   "aigul": "Айгуль",
   "timur": "Тимур",
@@ -319,6 +319,40 @@
   "@sampleStopNow": {
     "placeholders": {
       "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDate": "Дата событий",
+  "copyLink": "Скопировать ссылку",
+  "dailyTimeline": "События дня",
+  "developerTools": "Инструменты разработчика",
+  "directions": "Маршрут",
+  "directionsDemoHint": "Выберите приложение для просмотра маршрута между примерными точками.",
+  "directionsUnavailable": "Не удалось открыть карту. Выберите другое приложение или скопируйте ссылку.",
+  "linkCopied": "Ссылка скопирована",
+  "googleMaps": "Google Карты",
+  "appleMaps": "Карты Apple",
+  "placeActions": "Действия с местом",
+  "placesEmptyHint": "Добавьте зону вокруг знакомого места, чтобы сравнить её с последней примерной геопозицией.",
+  "placesEmptyTitle": "Сохранённых мест пока нет",
+  "removePlaceDetail": "Удалить «{name}» из сохранённых мест и с карты?",
+  "settingsAbout": "О SafeTrack",
+  "settingsAccount": "Аккаунт",
+  "settingsDemoPrivacy": "Режим просмотра использует вымышленные точки и хранит их на этом устройстве.",
+  "settingsDeviceGroup": "Устройство",
+  "settingsPreferences": "Предпочтения",
+  "settingsPrivacy": "Конфиденциальность",
+  "settingsSupport": "Поддержка",
+  "timelineDemoHint": "Примерные посещения и оповещения, сначала новые.",
+  "timelineEmpty": "За этот день нет примерных событий.",
+  "timelineVisit": "Пример посещения",
+  "timelineWarning": "Пример предупреждения",
+  "timelineEventSos": "Тест SOS",
+  "trackerSheet": "Развернуть или свернуть сведения о трекере",
+  "@removePlaceDetail": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

@@ -51,6 +51,8 @@ Finder nav(String label) =>
 
 Future<void> openTrackerTools(WidgetTester tester) async {
   await tap(tester, nav('Settings'));
+  await tester.scrollUntilVisible(find.text('Developer tools'), 320);
+  await tap(tester, find.text('Developer tools'));
   await tap(tester, find.text('Tracker preview tools'));
 }
 
@@ -112,7 +114,28 @@ void main() {
     expect(find.textContaining('· ±18 m'), findsOneWidget);
     expect(find.text('82%'), findsOneWidget);
     expect(find.text('Online · LTE'), findsOneWidget);
-    expect(find.text('Open in Google Maps'), findsOneWidget);
+    final handle = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == 'Expand or collapse tracker details',
+    );
+    final sheet = tester
+        .widget<DraggableScrollableSheet>(find.byType(DraggableScrollableSheet))
+        .controller!;
+    final before = sheet.size;
+    await tester.timedDrag(
+      handle,
+      const Offset(0, -380),
+      const Duration(milliseconds: 450),
+    );
+    await tester.pumpAndSettle();
+    expect(sheet.size, greaterThan(before));
+    await tap(tester, find.text('Directions'));
+    expect(find.text('Google Maps'), findsOneWidget);
+    expect(find.text('2GIS'), findsOneWidget);
+    expect(find.text('Apple Maps'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tap(tester, nav('Settings'));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -231,7 +254,8 @@ void main() {
       await tap(tester, nav('Places'));
       expect(find.text('School'), findsOneWidget);
       expect(find.text('Sports'), findsOneWidget);
-      await tap(tester, find.byTooltip('Remove safe zone').first);
+      await tap(tester, find.byTooltip('Place actions').first);
+      await tap(tester, find.text('Remove safe zone'));
       await tap(tester, find.widgetWithText(FilledButton, 'Remove safe zone'));
       expect(
         SavedPlace.restore(store.read('places'), null).single.name,
@@ -354,14 +378,19 @@ void main() {
     expect(repo.advanceSos(sending), SosDemoState.acknowledged);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tap(tester, nav('Map'));
     expect(find.text('SOS test acknowledged'), findsOneWidget);
     await tap(tester, nav('Activity'));
     expect(find.text('School'), findsWidgets);
-    final history = find.text('Simulated event history');
-    await tester.scrollUntilVisible(history, 300);
-    expect(history, findsOneWidget);
-    expect(find.text('SOS test acknowledged'), findsOneWidget);
+    expect(find.text('Daily timeline'), findsOneWidget);
+    final outcome = find.text('SOS test acknowledged');
+    expect(outcome, findsOneWidget);
+    expect(
+      tester.getTopLeft(outcome).dy,
+      lessThan(tester.getTopLeft(find.text('Days visited by place')).dy),
+    );
   });
 
   test('loss of connectivity during SOS prevents acknowledgement', () {
@@ -389,6 +418,8 @@ void main() {
       expect(find.text('SOS unconfirmed.'), findsOneWidget);
       expect(find.text('SOS test acknowledged'), findsNothing);
       await tap(tester, find.text('Close'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tap(tester, nav('Map'));
@@ -431,6 +462,10 @@ void main() {
         await tester.pump();
         expect(find.text(label), findsWidgets);
       }
+      await tap(
+        tester,
+        find.bySemanticsLabel('Expand or collapse tracker details'),
+      );
       await tap(tester, find.text('Try again'));
       expect(find.textContaining('· ±18 m'), findsOneWidget);
     },
@@ -448,6 +483,10 @@ void main() {
     await tap(tester, find.text('Русский'));
     expect(nav('Карта'), findsOneWidget);
     expect(store.read('language'), 'ru');
+    await tap(tester, find.byTooltip('Язык интерфейса'));
+    await tap(tester, find.text('Кыргызча'));
+    expect(nav('Жөндөөлөр'), findsOneWidget);
+    expect(store.read('language'), 'ky');
   });
 
   testWidgets(

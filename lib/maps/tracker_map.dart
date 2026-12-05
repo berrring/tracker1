@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../app/design.dart';
 import '../data/mock_tracker_repository.dart';
@@ -24,6 +25,9 @@ class TrackerMap extends StatefulWidget {
     this.additionalZones = const [],
     this.cameraCenter,
     this.onPick,
+    this.edgeToEdge = false,
+    this.attributionAboveSheet = false,
+    this.overlayTop = 12,
   });
 
   final LocationSample? sample;
@@ -34,6 +38,9 @@ class TrackerMap extends StatefulWidget {
   final List<SafeZone> additionalZones;
   final MapPoint? cameraCenter;
   final ValueChanged<MapPoint>? onPick;
+  final bool edgeToEdge;
+  final bool attributionAboveSheet;
+  final double overlayTop;
 
   @override
   State<TrackerMap> createState() => _TrackerMapState();
@@ -92,13 +99,25 @@ class _TrackerMapState extends State<TrackerMap> {
   @override
   void didUpdateWidget(covariant TrackerMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.sample != oldWidget.sample ||
-        widget.zone != oldWidget.zone ||
-        !listEquals(widget.additionalZones, oldWidget.additionalZones)) {
+    if (geometry != _geometryOf(oldWidget) ||
+        !listEquals(_zonesOf(widget), _zonesOf(oldWidget))) {
       actions = null;
       startTimeout();
     }
   }
+
+  Object get geometry => _geometryOf(widget);
+  Object _geometryOf(TrackerMap map) => (
+    map.sample?.x,
+    map.sample?.y,
+    map.sample?.accuracy,
+    map.zone?.encode(),
+    map.cameraCenter?.latitude,
+    map.cameraCenter?.longitude,
+  );
+  List<String> _zonesOf(TrackerMap map) => [
+    for (final zone in map.additionalZones) zone.encode(),
+  ];
 
   @override
   void dispose() {
@@ -118,7 +137,7 @@ class _TrackerMapState extends State<TrackerMap> {
                 Positioned(
                   left: 12,
                   right: 12,
-                  bottom: 12,
+                  top: widget.overlayTop + 42,
                   child: Align(
                     alignment: AlignmentDirectional.bottomStart,
                     child: Tag(
@@ -163,12 +182,15 @@ class _TrackerMapState extends State<TrackerMap> {
             zone: widget.zone,
             cameraCenter: widget.cameraCenter,
             zoom: zoom,
+            atTop: widget.attributionAboveSheet,
             onPick: widget.onPick,
             onReady: (next) => ready(current, next),
             onUnavailable: () => unavailable(current),
           );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(SafeRadius.map),
+      borderRadius: BorderRadius.circular(
+        widget.edgeToEdge ? 0 : SafeRadius.map,
+      ),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -176,14 +198,13 @@ class _TrackerMapState extends State<TrackerMap> {
           KeyedSubtree(
             key: ValueKey((
               current,
-              sample,
-              widget.zone,
-              Object.hashAll(widget.additionalZones),
+              geometry,
+              Object.hashAll(_zonesOf(widget)),
             )),
             child: map,
           ),
           Positioned(
-            top: 12,
+            top: widget.overlayTop,
             left: 12,
             right: 68,
             child: Align(
@@ -197,17 +218,20 @@ class _TrackerMapState extends State<TrackerMap> {
           ),
           if (actions case final active?)
             Positioned(
-              top: 12,
+              top: widget.overlayTop,
               right: 12,
-              child: MapControls(
-                actions: active,
-                hasTracker: sample != null || widget.cameraCenter != null,
+              child: PointerInterceptor(
+                child: MapControls(
+                  actions: active,
+                  hasTracker: sample != null || widget.cameraCenter != null,
+                ),
               ),
             ),
           if (!kIsWeb && current == _Provider.mapLibre && actions != null)
             Positioned(
               left: 0,
-              bottom: 0,
+              top: widget.attributionAboveSheet ? widget.overlayTop + 36 : null,
+              bottom: widget.attributionAboveSheet ? null : 0,
               child: ColoredBox(
                 color: surface,
                 child: Padding(
@@ -217,7 +241,10 @@ class _TrackerMapState extends State<TrackerMap> {
                   ),
                   child: Text(
                     '© OpenStreetMap · © OpenMapTiles',
-                    style: context.type.labelSmall?.copyWith(color: ink),
+                    style: context.type.labelSmall?.copyWith(
+                      color: ink,
+                      fontSize: 9,
+                    ),
                   ),
                 ),
               ),
@@ -238,6 +265,7 @@ class _MapLibreSurface extends StatefulWidget {
     required this.additionalZones,
     required this.cameraCenter,
     required this.zoom,
+    required this.atTop,
     required this.onPick,
     required this.onReady,
     required this.onUnavailable,
@@ -249,6 +277,7 @@ class _MapLibreSurface extends StatefulWidget {
   final List<SafeZone> additionalZones;
   final MapPoint? cameraCenter;
   final double zoom;
+  final bool atTop;
   final ValueChanged<MapPoint>? onPick;
   final ValueChanged<MapActions> onReady;
   final VoidCallback onUnavailable;
@@ -343,6 +372,10 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
   @override
   Widget build(BuildContext context) => ml.MapLibreMap(
     styleString: trackerMapStyle,
+    compassEnabled: false,
+    attributionButtonPosition: widget.atTop
+        ? ml.AttributionButtonPosition.topRight
+        : ml.AttributionButtonPosition.bottomRight,
     initialCameraPosition: ml.CameraPosition(
       target: cameraTarget,
       zoom: widget.zoom,

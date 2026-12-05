@@ -22,104 +22,169 @@ class SettingsScreen extends StatelessWidget {
     return PageList(
       storageKey: const PageStorageKey('settings'),
       children: [
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: CircleAvatar(
-                  backgroundColor: primaryContainer,
-                  foregroundColor: primary,
-                  child: Icon(Icons.shield_outlined),
-                ),
+        if (MediaQuery.sizeOf(context).width >= SafeLayout.desktopBreakpoint)
+          SectionHeading(s.settings, ''),
+        _SettingsGroup(
+          s.settingsAccount,
+          children: [
+            _SettingsAction(
+              icon: Icons.group_outlined,
+              title: s.familyAccount,
+              onTap: () => Navigator.of(context).pushNamed('/account'),
+            ),
+          ],
+        ),
+        _SettingsGroup(
+          s.settingsDeviceGroup,
+          children: [
+            _SettingsAction(
+              icon: SafeIcons.addTracker,
+              title: s.pairTracker,
+              onTap: onPair,
+            ),
+          ],
+        ),
+        _SettingsGroup(
+          s.settingsPreferences,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.translate_rounded, color: primary),
+              title: Text(s.language),
+              trailing: languageMenu,
+            ),
+            SwitchListTile(
+              title: Text(s.notifyBattery),
+              value: repo.notifyBattery,
+              onChanged: (value) => repo.changePreferences(battery: value),
+            ),
+            SwitchListTile(
+              title: Text(s.notifyNetwork),
+              value: repo.notifyNetwork,
+              onChanged: (value) => repo.changePreferences(network: value),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(s.notifyDetail, style: context.type.bodySmall),
+            ),
+          ],
+        ),
+        _SettingsGroup(
+          s.settingsPrivacy,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.lock_outline, color: primary),
+              title: Text(s.parentMode),
+              subtitle: Text(s.roleLocked),
+            ),
+            ListTile(
+              leading: const Icon(SafeIcons.demo, color: primary),
+              title: Text(s.demoSource),
+              subtitle: Text(s.settingsDemoPrivacy),
+            ),
+          ],
+        ),
+        _SettingsGroup(
+          s.settingsSupport,
+          children: [
+            _SettingsAction(
+              icon: Icons.info_outline,
+              title: s.settingsAbout,
+              onTap: () => showAboutDialog(
+                context: context,
+                applicationName: s.appName,
+                applicationLegalese: s.settingsDemoPrivacy,
               ),
-              const SizedBox(height: SafeSpace.md),
-              Text(s.parentMode, style: context.type.headlineSmall),
-              const SizedBox(height: SafeSpace.xs),
-              Text(s.roleLocked),
-              const SizedBox(height: SafeSpace.md),
-              FilledButton.tonalIcon(
-                icon: const Icon(Icons.group_outlined),
-                label: Text(s.familyAccount),
-                onPressed: () => Navigator.of(context).pushNamed('/account'),
+            ),
+            _SettingsAction(
+              icon: Icons.tune_rounded,
+              title: s.developerTools,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => _DeveloperTools(repo: repo)),
               ),
-            ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup(this.title, {required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: SafeSpace.xl),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: SafeSpace.sm),
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: context.type.titleMedium?.copyWith(color: muted),
+            ),
           ),
         ),
-        const SizedBox(height: SafeSpace.xl),
-        SectionHeading(s.settingsDevice, ''),
-        Panel(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              _SettingsAction(
-                icon: SafeIcons.addTracker,
-                title: s.pairTracker,
-                onTap: onPair,
-              ),
-              _SettingsAction(
-                icon: Icons.usb_rounded,
-                title: s.hardwareOpen,
-                onTap: () => Navigator.of(context).pushNamed('/hardware'),
-              ),
-              _SettingsAction(
-                icon: Icons.tune_rounded,
-                title: s.sampleTools,
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (context) => Scaffold(
-                      appBar: AppBar(title: Text(s.sampleTools)),
-                      body: SafeArea(
-                        child: ListenableBuilder(
-                          listenable: repo,
-                          builder: (_, _) => DeviceScreen(repo: repo),
+        Material(
+          color: surface,
+          borderRadius: BorderRadius.circular(SafeRadius.card),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: children),
+        ),
+      ],
+    ),
+  );
+}
+
+class _DeveloperTools extends StatelessWidget {
+  const _DeveloperTools({required this.repo});
+  final MockTrackerRepository repo;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.developerTools)),
+      body: SafeArea(
+        child: PageList(
+          children: [
+            Text(s.demoDeviceNotice),
+            const SizedBox(height: SafeSpace.lg),
+            _SettingsGroup(
+              s.settingsDeviceGroup,
+              children: [
+                _SettingsAction(
+                  icon: Icons.usb_rounded,
+                  title: s.hardwareOpen,
+                  onTap: () => Navigator.of(context).pushNamed('/hardware'),
+                ),
+                _SettingsAction(
+                  icon: Icons.science_outlined,
+                  title: s.sampleTools,
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (context) => Scaffold(
+                        appBar: AppBar(title: Text(s.sampleTools)),
+                        body: SafeArea(
+                          child: ListenableBuilder(
+                            listenable: repo,
+                            builder: (_, _) => DeviceScreen(repo: repo),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(height: SafeSpace.xl),
-        SectionHeading(s.preferences, ''),
-        Panel(
-          padding: const EdgeInsets.symmetric(vertical: SafeSpace.xs),
-          child: Column(
-            children: [
-              SwitchListTile(
-                title: Text(s.notifyBattery),
-                value: repo.notifyBattery,
-                onChanged: (value) => repo.changePreferences(battery: value),
-              ),
-              SwitchListTile(
-                title: Text(s.notifyNetwork),
-                value: repo.notifyNetwork,
-                onChanged: (value) => repo.changePreferences(network: value),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(s.notifyDetail, style: context.type.bodySmall),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: SafeSpace.xl),
-        SectionHeading(s.settingsApp, ''),
-        Panel(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              ListTile(title: Text(s.language), trailing: languageMenu),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

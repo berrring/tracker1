@@ -7,6 +7,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  cupertino_ui: 1.1.7
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -14,6 +15,7 @@ dependencies:
   intl: any
   maplibre_gl: 0.27.0
   material_ui: ^1.1.0
+  pointer_interceptor: 0.10.1+2
   shared_preferences: 2.5.6
   supabase_flutter: ^2.18.3
   url_launcher: 6.3.3

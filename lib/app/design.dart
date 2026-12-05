@@ -59,15 +59,17 @@ extension StatusCopy on TrackerStatus {
   };
 }
 
+String sampleClock(BuildContext context, DateTime value) =>
+    MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(value.toLocal()),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+
 String sampleTime(BuildContext context, DateTime? value) {
   if (value == null) return context.strings.unknown;
-  final local = value.toLocal();
-  final material = MaterialLocalizations.of(context);
-  final time = material.formatTimeOfDay(
-    TimeOfDay.fromDateTime(local),
-    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-  );
-  return '${material.formatShortDate(local)} · $time';
+  final date = MaterialLocalizations.of(context)
+      .formatShortDate(value.toLocal());
+  return '$date · ${sampleClock(context, value)}';
 }
 
 String sampleStopTitle(AppLocalizations s, SampleStop stop) => switch (stop) {
@@ -83,6 +85,19 @@ String trackerEventTitle(AppLocalizations s, TrackerEventKind kind) =>
       TrackerEventKind.lowBattery => s.low,
       TrackerEventKind.offline => s.offline,
     };
+
+Color trackerEventColor(TrackerEventKind kind) => switch (kind) {
+  TrackerEventKind.sosAcknowledged || TrackerEventKind.sosUnconfirmed => danger,
+  TrackerEventKind.lowBattery => warning,
+  TrackerEventKind.offline => offline,
+};
+
+IconData trackerEventIcon(TrackerEventKind kind) => switch (kind) {
+  TrackerEventKind.sosAcknowledged ||
+  TrackerEventKind.sosUnconfirmed => SafeIcons.sos,
+  TrackerEventKind.lowBattery => SafeIcons.batteryAlert,
+  TrackerEventKind.offline => Icons.cloud_off_outlined,
+};
 
 String networkLabel(AppLocalizations s, MockTrackerRepository repo) =>
     repo.hasDeviceData ? (repo.isOffline ? s.offline : s.online) : s.unknown;

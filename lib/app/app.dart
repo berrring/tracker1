@@ -1,3 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoLocalizations, GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_repository.dart';
@@ -16,6 +20,24 @@ import '../features/settings_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'brand_mark.dart';
 import 'design.dart';
+
+// Flutter's stock framework labels fall back to Russian where Kyrgyz is
+// unsupported. SafeTrack strings use the generated Kyrgyz delegate.
+class _KyrgyzFrameworkFallback<T> extends LocalizationsDelegate<T> {
+  const _KyrgyzFrameworkFallback(this.delegate);
+  final LocalizationsDelegate<T> delegate;
+
+  @override
+  bool isSupported(Locale locale) =>
+      locale.languageCode == 'ky' || delegate.isSupported(locale);
+
+  @override
+  Future<T> load(Locale locale) =>
+      delegate.load(delegate.isSupported(locale) ? locale : const Locale('ru'));
+
+  @override
+  bool shouldReload(_KyrgyzFrameworkFallback<T> old) => false;
+}
 
 typedef AccountServices = ({
   AccountRepository accounts,
@@ -123,9 +145,18 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
     onGenerateTitle: (context) => context.strings.appName,
     debugShowCheckedModeBanner: false,
     theme: familyTheme(),
-    locale: locale.languageCode == 'ky' ? const Locale('ru') : locale,
+    locale: locale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
+      _KyrgyzFrameworkFallback<MaterialLocalizations>(
+        GlobalMaterialLocalizations.delegate,
+      ),
+      _KyrgyzFrameworkFallback<WidgetsLocalizations>(
+        GlobalWidgetsLocalizations.delegate,
+      ),
+      _KyrgyzFrameworkFallback<CupertinoLocalizations>(
+        GlobalCupertinoLocalizations.delegate,
+      ),
       ...GlobalMaterialLocalizations.delegates,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
@@ -348,6 +379,7 @@ class _ParentShellState extends State<_ParentShell> {
           places: widget.places,
           onPair: widget.onPair,
           onPlaces: () => select(1),
+          brand: const _Wordmark(),
           interactiveMaps: widget.interactiveMaps,
         ),
         1 => PlacesScreen(
@@ -370,15 +402,15 @@ class _ParentShellState extends State<_ParentShell> {
         if (!popped && tab != 0) select(0);
       },
       child: Scaffold(
-        appBar: wide
+        appBar: wide || tab == 0
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
                 centerTitle: false,
-                title: tab == 0 ? const _Wordmark() : Text(labels[tab]),
+                title: Text(labels[tab]),
               ),
         body: SafeArea(
-          top: wide,
+          top: wide || tab == 0,
           bottom: wide,
           child: wide
               ? Row(
@@ -466,15 +498,13 @@ class _Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      const BrandMark(size: 32),
+      const BrandMark(size: 26),
       const SizedBox(width: 10),
-      Flexible(
-        child: Text(
-          'SafeTrack',
-          overflow: TextOverflow.ellipsis,
-          style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
+      Text(
+        'SafeTrack',
+        style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
     ],
   );

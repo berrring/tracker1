@@ -28,9 +28,9 @@ abstract final class SafeSpace {
 abstract final class SafeRadius {
   static const small = 12.0;
   static const control = 14.0;
-  static const card = 20.0;
+  static const card = 16.0;
   static const map = 22.0;
-  static const sheet = 20.0;
+  static const sheet = 24.0;
   static const pill = 100.0;
 }
 
@@ -89,13 +89,15 @@ ThemeData familyTheme() {
         ),
     scaffoldBackgroundColor: background,
     dividerColor: line,
+    dividerTheme: const DividerThemeData(color: line, thickness: 1),
     appBarTheme: const AppBarTheme(
       backgroundColor: background,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      toolbarHeight: 56,
     ),
     navigationBarTheme: const NavigationBarThemeData(
-      height: 70,
+      height: 66,
       backgroundColor: surface,
       indicatorColor: primaryContainer,
       elevation: 0,
@@ -183,6 +185,10 @@ ThemeData familyTheme() {
         color: muted,
       ),
       bodySmall: type.bodySmall?.copyWith(color: muted),
+      titleMedium: type.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: -.15,
+      ),
       labelMedium: type.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w500,

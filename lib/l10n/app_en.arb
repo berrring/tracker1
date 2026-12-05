@@ -9,7 +9,7 @@
   "language": "App language",
   "russian": "Русский",
   "english": "English",
-  "kyrgyz": "Кыргызча · Russian preview",
+  "kyrgyz": "Кыргызча",
   "ayan": "Ayan",
   "aigul": "Aigul",
   "timur": "Timur",
@@ -305,6 +305,40 @@
   "@sampleStopNow": {
     "placeholders": {
       "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDate": "Timeline date",
+  "copyLink": "Copy link",
+  "dailyTimeline": "Daily timeline",
+  "developerTools": "Developer tools",
+  "directions": "Directions",
+  "directionsDemoHint": "Choose a map app to preview a route between sample locations.",
+  "directionsUnavailable": "Couldn’t open this provider. Choose another app or copy the link.",
+  "linkCopied": "Link copied",
+  "googleMaps": "Google Maps",
+  "appleMaps": "Apple Maps",
+  "placeActions": "Place actions",
+  "placesEmptyHint": "Add a zone around a familiar place and see how it relates to the last sample position.",
+  "placesEmptyTitle": "No saved places yet",
+  "removePlaceDetail": "Remove “{name}” from your saved places and the map?",
+  "settingsAbout": "About SafeTrack",
+  "settingsAccount": "Account",
+  "settingsDemoPrivacy": "The preview uses fictional positions and stays on this device.",
+  "settingsDeviceGroup": "Device",
+  "settingsPreferences": "Preferences",
+  "settingsPrivacy": "Privacy",
+  "settingsSupport": "Support",
+  "timelineDemoHint": "Sample visits and alerts, newest first.",
+  "timelineEmpty": "No sample activity for this date.",
+  "timelineVisit": "Sample visit",
+  "timelineWarning": "Sample warning",
+  "timelineEventSos": "SOS test",
+  "trackerSheet": "Expand or collapse tracker details",
+  "@removePlaceDetail": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
