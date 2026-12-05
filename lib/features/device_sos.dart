@@ -22,12 +22,14 @@ class DeviceScreen extends StatelessWidget {
               if (repo.hasTracker) Text(MockTrackerRepository.trackerId),
               const SizedBox(height: SafeSpace.md),
               DropdownButtonFormField<TrackerStatus>(
-                key: ValueKey(repo.status),
-                initialValue: repo.status,
+                key: ValueKey(repo.scenario),
+                initialValue: repo.scenario,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: s.state),
                 items: [
-                  for (final status in TrackerStatus.values)
+                  for (final status in TrackerStatus.values.where(
+                    (status) => status != TrackerStatus.sos,
+                  ))
                     DropdownMenuItem(
                       value: status,
                       child: Text(
@@ -40,7 +42,22 @@ class DeviceScreen extends StatelessWidget {
                   if (value != null) repo.select(value);
                 },
               ),
+              const SizedBox(height: SafeSpace.sm),
+              Text(repo.scenario.detail(s)),
               if (repo.hasDeviceData) ...[
+                const SizedBox(height: SafeSpace.sm),
+                Text(
+                  s.sampleLastContact(sampleTime(context, repo.lastContactAt)),
+                ),
+                if (repo.location != null)
+                  Text(s.sampleStopNow(sampleStopTitle(s, repo.stop))),
+                OutlinedButton.icon(
+                  onPressed: repo.canAdvanceLocation
+                      ? repo.advanceLocation
+                      : null,
+                  icon: const Icon(Icons.directions_walk_outlined),
+                  label: Text(s.sampleNextStop),
+                ),
                 const SizedBox(height: SafeSpace.md),
                 FilledButton.tonalIcon(
                   onPressed: () => showDialog<void>(
@@ -125,7 +142,7 @@ class _SosDialogState extends State<SosDialog> {
     final disconnected = phase == SosDemoState.offline;
     return AlertDialog(
       scrollable: true,
-      icon: const Icon(SafeIcons.sos, color: danger),
+      icon: Icon(SafeIcons.sos, color: context.colors.danger),
       title: Text(s.sos),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -150,7 +167,11 @@ class _SosDialogState extends State<SosDialog> {
                     const LinearProgressIndicator(),
                   ],
                   if (disconnected) ...[
-                    Text(s.offlineLast),
+                    Text(
+                      s.sampleLastContact(
+                        sampleTime(context, widget.repo.lastContactAt),
+                      ),
+                    ),
                     Text(s.unconfirmed),
                     Text(s.noDelivery),
                   ],
@@ -158,6 +179,9 @@ class _SosDialogState extends State<SosDialog> {
                     const SizedBox(height: SafeSpace.sm),
                     Text(s.demoSuccess, style: context.type.titleLarge),
                     Text(s.demoSuccessDetail),
+                    Text(
+                      sampleTime(context, widget.repo.events.firstOrNull?.at),
+                    ),
                   ],
                 ],
               ),
