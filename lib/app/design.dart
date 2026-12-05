@@ -49,31 +49,66 @@ extension StatusCopy on TrackerStatus {
     TrackerStatus.error => Icons.error_outline,
   };
 
-  Color get accent => switch (this) {
-    TrackerStatus.fresh => success,
-    TrackerStatus.sos => danger,
+  Color accent(BuildContext context) => switch (this) {
+    TrackerStatus.fresh => context.colors.success,
+    TrackerStatus.sos => context.colors.danger,
     TrackerStatus.lowBattery ||
     TrackerStatus.stale ||
-    TrackerStatus.error => warning,
-    _ => offline,
+    TrackerStatus.error => context.colors.warning,
+    _ => context.colors.offline,
   };
 }
 
-String locationTime(AppLocalizations s, TrackerStatus status) =>
-    switch (status) {
-      TrackerStatus.stale => s.staleTime,
-      TrackerStatus.offline => s.offlineTime,
-      _ => s.todayTime,
+String relativeSampleTime(AppLocalizations s, DateTime now, DateTime? value) {
+  if (value == null) return s.unknown;
+  final difference = now.difference(value);
+  if (difference.inMinutes < 1) return s.updatedJustNow;
+  if (difference.inHours < 1) return s.updatedMinutes(difference.inMinutes);
+  if (difference.inDays < 1) return s.updatedHours(difference.inHours);
+  return s.updatedDays(difference.inDays);
+}
+
+String sampleClock(BuildContext context, DateTime value) =>
+    MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(value.toLocal()),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+
+String sampleTime(BuildContext context, DateTime? value) {
+  if (value == null) return context.strings.unknown;
+  final date = MaterialLocalizations.of(context)
+      .formatShortDate(value.toLocal());
+  return '$date · ${sampleClock(context, value)}';
+}
+
+String sampleStopTitle(AppLocalizations s, SampleStop stop) => switch (stop) {
+  SampleStop.home => s.sampleHome,
+  SampleStop.school => s.sampleSchool,
+  SampleStop.sports => s.sampleSports,
+};
+
+String trackerEventTitle(AppLocalizations s, TrackerEventKind kind) =>
+    switch (kind) {
+      TrackerEventKind.sosAcknowledged => s.demoSuccess,
+      TrackerEventKind.sosUnconfirmed => s.unconfirmed,
+      TrackerEventKind.lowBattery => s.low,
+      TrackerEventKind.offline => s.offline,
     };
 
-String lastContact(AppLocalizations s, MockTrackerRepository repo) {
-  if (!repo.hasDeviceData) return s.unknown;
-  return switch (repo.status) {
-    TrackerStatus.offline => s.offlineAgo,
-    TrackerStatus.stale => s.old,
-    _ => s.recent,
-  };
-}
+Color trackerEventColor(BuildContext context, TrackerEventKind kind) =>
+    switch (kind) {
+      TrackerEventKind.sosAcknowledged ||
+      TrackerEventKind.sosUnconfirmed => context.colors.danger,
+      TrackerEventKind.lowBattery => context.colors.warning,
+      TrackerEventKind.offline => context.colors.offline,
+    };
+
+IconData trackerEventIcon(TrackerEventKind kind) => switch (kind) {
+  TrackerEventKind.sosAcknowledged ||
+  TrackerEventKind.sosUnconfirmed => SafeIcons.sos,
+  TrackerEventKind.lowBattery => SafeIcons.batteryAlert,
+  TrackerEventKind.offline => Icons.cloud_off_outlined,
+};
 
 String networkLabel(AppLocalizations s, MockTrackerRepository repo) =>
     repo.hasDeviceData ? (repo.isOffline ? s.offline : s.online) : s.unknown;
@@ -94,15 +129,15 @@ class Panel extends StatelessWidget {
 }
 
 class Tag extends StatelessWidget {
-  const Tag(this.label, this.icon, {super.key, this.accent = primary});
+  const Tag(this.label, this.icon, {super.key, this.accent});
   final String label;
   final IconData icon;
-  final Color accent;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: accent.withValues(alpha: .10),
+      color: (accent ?? context.colors.primary).withValues(alpha: .10),
       borderRadius: BorderRadius.circular(SafeRadius.pill),
     ),
     child: Padding(
@@ -113,12 +148,14 @@ class Tag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: accent),
+          Icon(icon, size: 16, color: accent ?? context.colors.primary),
           const SizedBox(width: SafeSpace.xs),
           Flexible(
             child: Text(
               label,
-              style: context.type.labelMedium?.copyWith(color: ink),
+              style: context.type.labelMedium?.copyWith(
+                color: context.colors.ink,
+              ),
             ),
           ),
         ],
@@ -132,8 +169,11 @@ class StatusTag extends StatelessWidget {
   final TrackerStatus status;
 
   @override
-  Widget build(BuildContext context) =>
-      Tag(status.title(context.strings), status.icon, accent: status.accent);
+  Widget build(BuildContext context) => Tag(
+    status.title(context.strings),
+    status.icon,
+    accent: status.accent(context),
+  );
 }
 
 class DemoNotice extends StatelessWidget {
@@ -142,8 +182,8 @@ class DemoNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: primaryContainer,
+    decoration: BoxDecoration(
+      color: context.colors.primaryContainer,
       borderRadius: BorderRadius.all(Radius.circular(SafeRadius.control)),
     ),
     child: Padding(
@@ -151,12 +191,14 @@ class DemoNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(SafeIcons.demo, size: 18, color: primary),
+          Icon(SafeIcons.demo, size: 18, color: context.colors.primary),
           const SizedBox(width: SafeSpace.sm),
           Expanded(
             child: Text(
               message,
-              style: context.type.bodyMedium?.copyWith(color: ink),
+              style: context.type.bodyMedium?.copyWith(
+                color: context.colors.ink,
+              ),
             ),
           ),
         ],
@@ -200,7 +242,7 @@ class Metric extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: primary),
+        Icon(icon, size: 18, color: context.colors.primary),
         const SizedBox(width: SafeSpace.sm),
         Expanded(
           child: Column(
@@ -208,10 +250,17 @@ class Metric extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: context.type.bodySmall?.copyWith(color: muted),
+                style: context.type.bodySmall?.copyWith(
+                  color: context.colors.muted,
+                ),
               ),
               const SizedBox(height: 2),
-              Text(value, style: context.type.labelLarge?.copyWith(color: ink)),
+              Text(
+                value,
+                style: context.type.labelLarge?.copyWith(
+                  color: context.colors.ink,
+                ),
+              ),
             ],
           ),
         ),
@@ -292,4 +341,35 @@ class SectionHeading extends StatelessWidget {
       const SizedBox(height: SafeSpace.lg),
     ],
   );
+}
+
+class AppearanceMenu extends StatelessWidget {
+  const AppearanceMenu({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final ThemeMode value;
+  final ValueChanged<ThemeMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return PopupMenuButton<ThemeMode>(
+      tooltip: s.appearance,
+      initialValue: value,
+      onSelected: onChanged,
+      icon: Icon(switch (value) {
+        ThemeMode.light => Icons.light_mode_outlined,
+        ThemeMode.dark => Icons.dark_mode_outlined,
+        ThemeMode.system => Icons.brightness_auto_outlined,
+      }),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: ThemeMode.light, child: Text(s.themeLight)),
+        PopupMenuItem(value: ThemeMode.dark, child: Text(s.themeDark)),
+        PopupMenuItem(value: ThemeMode.system, child: Text(s.themeSystem)),
+      ],
+    );
+  }
 }

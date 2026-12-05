@@ -10,43 +10,45 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
       dimension: size,
-      child: const CustomPaint(painter: _Mark()),
+      child: CustomPaint(painter: _Shield(context.colors.primary)),
     ),
   );
 }
 
-class _Mark extends CustomPainter {
-  const _Mark();
+class _Shield extends CustomPainter {
+  const _Shield(this.color);
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 40, size.height / 40);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(0, 0, 40, 40),
-        const Radius.circular(11),
-      ),
-      Paint()..color = primary,
-    );
-    final route = Path()
-      ..moveTo(8, 29)
-      ..cubicTo(13, 29, 16, 26, 17, 21)
-      ..lineTo(18, 17)
-      ..cubicTo(19, 13, 23, 11, 27, 11);
+    canvas.scale(size.width / 100, size.height / 100);
+    final shield = Path()
+      ..moveTo(50, 7)
+      ..quadraticBezierTo(36, 18, 14, 24)
+      ..lineTo(14, 45)
+      ..quadraticBezierTo(14, 74, 50, 92)
+      ..quadraticBezierTo(86, 74, 86, 45)
+      ..lineTo(86, 24)
+      ..quadraticBezierTo(64, 18, 50, 7)
+      ..close();
     canvas.drawPath(
-      route,
+      shield,
       Paint()
-        ..color = onPrimary
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 2.8,
+        ..color = color
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 5
+        ..style = PaintingStyle.stroke,
     );
-    canvas.drawCircle(const Offset(29, 11), 4, Paint()..color = onPrimary);
-    canvas.drawCircle(const Offset(29, 11), 1.5, Paint()..color = primary);
-    canvas.drawCircle(const Offset(11, 20), 2.2, Paint()..color = onPrimary);
-    canvas.drawCircle(const Offset(26, 26), 2.2, Paint()..color = onPrimary);
+    final dart = Path()
+      ..moveTo(72, 29)
+      ..lineTo(51, 73)
+      ..lineTo(44, 53)
+      ..lineTo(28, 47)
+      ..close();
+    canvas.drawPath(dart, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant _Mark oldDelegate) => false;
+  bool shouldRepaint(covariant _Shield oldDelegate) =>
+      color != oldDelegate.color;
 }

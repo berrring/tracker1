@@ -1,19 +1,47 @@
 import 'package:material_ui/material_ui.dart';
 
-const primary = Color(0xff70c9ba);
-const primaryContainer = Color(0xff203b3a);
-const onPrimary = Color(0xff102522);
-const ink = Color(0xffedf5f4);
-const muted = Color(0xffabbdbd);
-const background = Color(0xff0b1012);
-const mapBackground = Color(0xff102326);
-const surface = Color(0xff141e20);
-const surfaceVariant = Color(0xff1e2e31);
-const line = Color(0xff2f4447);
-const success = Color(0xff8bd2ad);
-const warning = Color(0xfff1bd77);
-const danger = Color(0xffff9290);
-const offline = Color(0xffabbdbd);
+const primaryDark = Color(0xff70c9ba);
+const primaryContainerDark = Color(0xff203b3a);
+const onPrimaryDark = Color(0xff102522);
+const inkDark = Color(0xffedf5f4);
+const mutedDark = Color(0xffabbdbd);
+const backgroundDark = Color(0xff0b1012);
+const mapBackgroundDark = Color(0xff102326);
+const surfaceDark = Color(0xff141e20);
+const surfaceVariantDark = Color(0xff1e2e31);
+const lineDark = Color(0xff2f4447);
+const successDark = Color(0xff8bd2ad);
+const warningDark = Color(0xfff1bd77);
+const dangerDark = Color(0xffff9290);
+const offlineDark = Color(0xffabbdbd);
+
+class SalvusColors {
+  const SalvusColors({required this.isLight});
+  final bool isLight;
+
+  Color get primary => isLight ? const Color(0xff14796e) : primaryDark;
+  Color get primaryContainer =>
+      isLight ? const Color(0xffd9efea) : primaryContainerDark;
+  Color get onPrimary => isLight ? const Color(0xffffffff) : onPrimaryDark;
+  Color get ink => isLight ? const Color(0xff132b2e) : inkDark;
+  Color get muted => isLight ? const Color(0xff475e60) : mutedDark;
+  Color get background => isLight ? const Color(0xfff3f7f6) : backgroundDark;
+  Color get mapBackground =>
+      isLight ? const Color(0xffe6efed) : mapBackgroundDark;
+  Color get surface => isLight ? const Color(0xffffffff) : surfaceDark;
+  Color get surfaceVariant =>
+      isLight ? const Color(0xffe3eeeb) : surfaceVariantDark;
+  Color get line => isLight ? const Color(0xffbdcfcb) : lineDark;
+  Color get success => isLight ? const Color(0xff1e6947) : successDark;
+  Color get warning => isLight ? const Color(0xff82500a) : warningDark;
+  Color get danger => isLight ? const Color(0xffa12b35) : dangerDark;
+  Color get offline => isLight ? const Color(0xff526369) : offlineDark;
+}
+
+extension SalvusThemeContext on BuildContext {
+  SalvusColors get colors =>
+      SalvusColors(isLight: Theme.of(this).brightness == Brightness.light);
+}
 
 abstract final class SafeSpace {
   static const xs = 4.0;
@@ -28,9 +56,9 @@ abstract final class SafeSpace {
 abstract final class SafeRadius {
   static const small = 12.0;
   static const control = 14.0;
-  static const card = 20.0;
+  static const card = 16.0;
   static const map = 22.0;
-  static const sheet = 20.0;
+  static const sheet = 24.0;
   static const pill = 100.0;
 }
 
@@ -61,7 +89,8 @@ abstract final class SafeIcons {
   static const success = Icons.check_circle_outline;
 }
 
-ThemeData familyTheme() {
+ThemeData familyTheme([Brightness brightness = Brightness.light]) {
+  final colors = SalvusColors(isLight: brightness == Brightness.light);
   const controlShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SafeRadius.control)),
   );
@@ -73,50 +102,53 @@ ThemeData familyTheme() {
     visualDensity: VisualDensity.standard,
     colorScheme:
         ColorScheme.fromSeed(
-          seedColor: primary,
-          brightness: Brightness.dark,
+          seedColor: colors.primary,
+          brightness: brightness,
         ).copyWith(
-          primary: primary,
-          onPrimary: onPrimary,
-          primaryContainer: primaryContainer,
-          onPrimaryContainer: primary,
-          surface: surface,
-          onSurface: ink,
-          onSurfaceVariant: muted,
-          surfaceContainerHighest: surfaceVariant,
-          outlineVariant: line,
-          error: danger,
+          primary: colors.primary,
+          onPrimary: colors.onPrimary,
+          primaryContainer: colors.primaryContainer,
+          onPrimaryContainer: colors.ink,
+          onError: colors.background,
+          surface: colors.surface,
+          onSurface: colors.ink,
+          onSurfaceVariant: colors.muted,
+          surfaceContainerHighest: colors.surfaceVariant,
+          outlineVariant: colors.line,
+          error: colors.danger,
         ),
-    scaffoldBackgroundColor: background,
-    dividerColor: line,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: background,
+    scaffoldBackgroundColor: colors.background,
+    dividerColor: colors.line,
+    dividerTheme: DividerThemeData(color: colors.line, thickness: 1),
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.background,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      toolbarHeight: 56,
     ),
-    navigationBarTheme: const NavigationBarThemeData(
-      height: 70,
-      backgroundColor: surface,
-      indicatorColor: primaryContainer,
+    navigationBarTheme: NavigationBarThemeData(
+      height: 66,
+      backgroundColor: colors.surface,
+      indicatorColor: colors.primaryContainer,
       elevation: 0,
     ),
-    cardTheme: const CardThemeData(
-      color: surface,
+    cardTheme: CardThemeData(
+      color: colors.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(SafeRadius.card)),
-        side: BorderSide(color: line),
+        side: BorderSide(color: colors.line),
       ),
     ),
-    dialogTheme: const DialogThemeData(
-      backgroundColor: surface,
+    dialogTheme: DialogThemeData(
+      backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(SafeRadius.sheet)),
       ),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: surface,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(SafeRadius.sheet),
@@ -151,38 +183,42 @@ ThemeData familyTheme() {
   return base.copyWith(
     textTheme: type.copyWith(
       displaySmall: type.displaySmall?.copyWith(
-        fontSize: 42,
+        fontSize: 38,
         height: 1.08,
-        letterSpacing: -1.7,
+        letterSpacing: -1.25,
         fontWeight: FontWeight.w700,
-        color: ink,
+        color: colors.ink,
       ),
       headlineMedium: type.headlineMedium?.copyWith(
-        fontSize: 28,
+        fontSize: 26,
         fontWeight: FontWeight.w600,
-        color: ink,
+        color: colors.ink,
       ),
       headlineSmall: type.headlineSmall?.copyWith(
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: FontWeight.w600,
-        color: ink,
+        color: colors.ink,
       ),
       titleLarge: type.titleLarge?.copyWith(
         fontSize: 18,
         fontWeight: FontWeight.w600,
-        color: ink,
+        color: colors.ink,
       ),
       bodyLarge: type.bodyLarge?.copyWith(
         fontSize: 16,
         height: 1.4,
-        color: ink,
+        color: colors.ink,
       ),
       bodyMedium: type.bodyMedium?.copyWith(
         fontSize: 14,
         height: 1.4,
-        color: muted,
+        color: colors.muted,
       ),
-      bodySmall: type.bodySmall?.copyWith(color: muted),
+      bodySmall: type.bodySmall?.copyWith(color: colors.muted),
+      titleMedium: type.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: -.15,
+      ),
       labelMedium: type.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w500,
