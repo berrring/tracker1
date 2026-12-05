@@ -1,11 +1,11 @@
 {
-    "name": "SafeTrack Family",
-    "short_name": "SafeTrack Family",
+    "name": "Salvus",
+    "short_name": "Salvus",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0B1012",
     "theme_color": "#0B1012",
-    "description": "SafeTrack Family location and tracker setup.",
+    "description": "Salvus location and tracker setup.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
