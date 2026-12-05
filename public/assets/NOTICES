@@ -2038,6 +2038,7 @@ listen
 material_ui
 path_provider_linux
 path_provider_platform_interface
+pointer_interceptor_ios
 shared_preferences
 shared_preferences_android
 shared_preferences_foundation
@@ -5283,6 +5284,9 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 flutter_lints
 path_provider_windows
 plugin_platform_interface
+pointer_interceptor
+pointer_interceptor_platform_interface
+pointer_interceptor_web
 shared_preferences_linux
 shared_preferences_web
 shared_preferences_windows
