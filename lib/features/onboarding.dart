@@ -54,12 +54,15 @@ class _OnboardingState extends State<Onboarding> {
                   onPressed: goBack,
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
-          title: const Row(
+          title: Row(
             children: [
               BrandMark(size: 30),
               SizedBox(width: 10),
               Flexible(
-                child: Text('SafeTrack', overflow: TextOverflow.ellipsis),
+                child: Text(
+                  context.strings.appName,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -95,7 +98,9 @@ class _OnboardingState extends State<Onboarding> {
                             width: index == page ? 22 : 6,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: index == page ? primary : line,
+                              color: index == page
+                                  ? context.colors.primary
+                                  : context.colors.line,
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -173,7 +178,10 @@ class _OnboardingState extends State<Onboarding> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(26),
                                 child: CustomPaint(
-                                  painter: _OnboardingMap(zone: page == 1),
+                                  painter: _OnboardingMap(
+                                    colors: context.colors,
+                                    zone: page == 1,
+                                  ),
                                 ),
                               ),
                             )
@@ -223,15 +231,10 @@ class _OnboardingState extends State<Onboarding> {
                             Text(
                               description,
                               style: context.type.bodyLarge?.copyWith(
-                                color: muted,
+                                color: context.colors.muted,
                               ),
                             ),
                           const SizedBox(height: SafeSpace.xl),
-                          if (choosing)
-                            Text(
-                              s.demoOnboarding,
-                              style: context.type.bodySmall,
-                            ),
                         ],
                       ),
                     ),
@@ -247,15 +250,17 @@ class _OnboardingState extends State<Onboarding> {
 }
 
 class _OnboardingMap extends CustomPainter {
-  const _OnboardingMap({required this.zone});
+  const _OnboardingMap({required this.colors, required this.zone});
   final bool zone;
+
+  final SalvusColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final unit = size.shortestSide;
     final paint = Paint();
-    canvas.drawRect(Offset.zero & size, paint..color = mapBackground);
+    canvas.drawRect(Offset.zero & size, paint..color = colors.mapBackground);
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-.22);
@@ -263,7 +268,13 @@ class _OnboardingMap extends CustomPainter {
     for (var i = -10; i <= 10; i++) {
       final start = i * spacing;
       paint
-        ..color = i % 3 == 0 ? const Color(0xff365155) : const Color(0xff21383b)
+        ..color = i % 3 == 0
+            ? (colors.isLight
+                  ? const Color(0xffa7c0bd)
+                  : const Color(0xff365155))
+            : (colors.isLight
+                  ? const Color(0xffc6d8d4)
+                  : const Color(0xff21383b))
         ..strokeWidth = i % 3 == 0 ? 2.4 : 1.4;
       canvas.drawLine(Offset(start, -unit), Offset(start, unit), paint);
       canvas.drawLine(Offset(-unit, start), Offset(unit, start), paint);
@@ -281,7 +292,9 @@ class _OnboardingMap extends CustomPainter {
     canvas.drawPath(
       road,
       paint
-        ..color = const Color(0xff516e70)
+        ..color = (colors.isLight
+            ? const Color(0xff7faaa4)
+            : const Color(0xff516e70))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
@@ -296,13 +309,15 @@ class _OnboardingMap extends CustomPainter {
         area,
         paint
           ..style = PaintingStyle.fill
-          ..color = const Color(0x3070c9ba),
+          ..color = (colors.isLight
+              ? const Color(0x3014796e)
+              : const Color(0x3070c9ba)),
       );
       canvas.drawRect(
         area,
         paint
           ..style = PaintingStyle.stroke
-          ..color = primary
+          ..color = colors.primary
           ..strokeWidth = 2,
       );
       for (final corner in [
@@ -319,14 +334,18 @@ class _OnboardingMap extends CustomPainter {
         unit * .22,
         paint
           ..style = PaintingStyle.fill
-          ..color = const Color(0x2770c9ba),
+          ..color = (colors.isLight
+              ? const Color(0x2714796e)
+              : const Color(0x2770c9ba)),
       );
       canvas.drawCircle(
         center,
         unit * .22,
         paint
           ..style = PaintingStyle.stroke
-          ..color = const Color(0x9270c9ba)
+          ..color = (colors.isLight
+              ? const Color(0x9214796e)
+              : const Color(0x9270c9ba))
           ..strokeWidth = 1.5,
       );
     }
@@ -335,11 +354,12 @@ class _OnboardingMap extends CustomPainter {
       unit * .062,
       paint
         ..style = PaintingStyle.fill
-        ..color = primary,
+        ..color = colors.primary,
     );
-    canvas.drawCircle(center, unit * .023, paint..color = onPrimary);
+    canvas.drawCircle(center, unit * .023, paint..color = colors.onPrimary);
   }
 
   @override
-  bool shouldRepaint(_OnboardingMap oldDelegate) => oldDelegate.zone != zone;
+  bool shouldRepaint(_OnboardingMap oldDelegate) =>
+      oldDelegate.zone != zone || oldDelegate.colors.isLight != colors.isLight;
 }

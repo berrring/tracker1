@@ -56,6 +56,18 @@ class _TrackerMapState extends State<TrackerMap> {
   http.Client? tileSourceClient;
   MapActions? actions;
   int attempt = 0;
+  Brightness? mapBrightness;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (mapBrightness != null && mapBrightness != brightness) {
+      actions = null;
+      startAttempt();
+    }
+    mapBrightness = brightness;
+  }
 
   @override
   void initState() {
@@ -177,7 +189,7 @@ class _TrackerMapState extends State<TrackerMap> {
                   child: Align(
                     alignment: AlignmentDirectional.topStart,
                     child: Material(
-                      color: surface,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(SafeRadius.map),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -231,6 +243,7 @@ class _TrackerMapState extends State<TrackerMap> {
             cameraCenter: widget.cameraCenter,
             zoom: zoom,
             atTop: widget.attributionAboveSheet,
+            light: context.colors.isLight,
             onPick: widget.onPick,
             onReady: (next) => ready(currentAttempt, next),
             onUnavailable: () => unavailable(currentAttempt),
@@ -242,7 +255,7 @@ class _TrackerMapState extends State<TrackerMap> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: mapBackground),
+          ColoredBox(color: context.colors.mapBackground),
           KeyedSubtree(key: ValueKey((current, currentAttempt)), child: map),
           if (!widget.compact)
             Positioned(
@@ -252,9 +265,9 @@ class _TrackerMapState extends State<TrackerMap> {
               child: Align(
                 alignment: AlignmentDirectional.topStart,
                 child: Material(
-                  color: surface,
+                  color: context.colors.surface,
                   borderRadius: BorderRadius.circular(SafeRadius.pill),
-                  child: Tag(s.mapLegend, Icons.layers_outlined),
+                  child: Tag(s.demoModeLabel, SafeIcons.demo),
                 ),
               ),
             ),
@@ -275,7 +288,7 @@ class _TrackerMapState extends State<TrackerMap> {
               top: widget.attributionAboveSheet ? widget.overlayTop + 36 : null,
               bottom: widget.attributionAboveSheet ? null : 0,
               child: ColoredBox(
-                color: surface,
+                color: context.colors.surface,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
@@ -284,7 +297,7 @@ class _TrackerMapState extends State<TrackerMap> {
                   child: Text(
                     '© OpenStreetMap · © OpenMapTiles',
                     style: context.type.labelSmall?.copyWith(
-                      color: ink,
+                      color: context.colors.ink,
                       fontSize: 9,
                     ),
                   ),
@@ -308,6 +321,7 @@ class _MapLibreSurface extends StatefulWidget {
     required this.cameraCenter,
     required this.zoom,
     required this.atTop,
+    required this.light,
     required this.onPick,
     required this.onReady,
     required this.onUnavailable,
@@ -320,6 +334,7 @@ class _MapLibreSurface extends StatefulWidget {
   final MapPoint? cameraCenter;
   final double zoom;
   final bool atTop;
+  final bool light;
   final ValueChanged<MapPoint>? onPick;
   final ValueChanged<MapActions> onReady;
   final VoidCallback onUnavailable;
@@ -350,13 +365,17 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
         await controller.addFill(
           ml.FillOptions(
             geometry: [outline],
-            fillColor: '#70c9ba',
+            fillColor: widget.light ? '#14796e' : '#70c9ba',
             fillOpacity: .22,
           ),
         );
         if (!mounted) return;
         await controller.addLine(
-          ml.LineOptions(geometry: outline, lineColor: '#70c9ba', lineWidth: 2),
+          ml.LineOptions(
+            geometry: outline,
+            lineColor: widget.light ? '#14796e' : '#70c9ba',
+            lineWidth: 2,
+          ),
         );
         if (!mounted) return;
       }
@@ -376,9 +395,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
                   ),
               ],
             ],
-            fillColor: '#70c9ba',
+            fillColor: widget.light ? '#14796e' : '#70c9ba',
             fillOpacity: .23,
-            fillOutlineColor: '#70c9ba',
+            fillOutlineColor: widget.light ? '#14796e' : '#70c9ba',
           ),
         );
         if (!mounted) return;
@@ -386,8 +405,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
           ml.CircleOptions(
             geometry: target,
             circleRadius: 10,
-            circleColor: '#70c9ba',
-            circleStrokeColor: '#102522',
+            circleColor: widget.light ? '#14796e' : '#70c9ba',
+            circleStrokeColor: widget.light ? '#ffffff' : '#102522',
             circleStrokeWidth: 4,
           ),
         );
@@ -413,7 +432,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
 
   @override
   Widget build(BuildContext context) => ml.MapLibreMap(
-    styleString: trackerMapStyle,
+    styleString: widget.light ? trackerLightMapStyle : trackerMapStyle,
     compassEnabled: false,
     attributionButtonPosition: widget.atTop && !kIsWeb
         ? ml.AttributionButtonPosition.topRight

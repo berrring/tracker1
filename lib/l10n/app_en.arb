@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "SafeTrack Family",
+  "appName": "Salvus",
   "demo": "Sample",
   "map": "Map",
   "events": "Events",
@@ -223,7 +223,7 @@
   "deleteZone": "Remove safe zone",
   "deleteZonePrompt": "Remove the square from the parent map?",
   "zoneEmpty": "Set a square around a place your child can stay.",
-  "zonePreviewNote": "Zone status uses the last sample location. Automatic alerts are unavailable.",
+  "zonePreviewNote": "Automatic alerts are unavailable.",
   "zoneCenter": "Zone center",
   "chooseOnMap": "Choose on map",
   "tapZoneCenter": "Tap the map to place the center of the square.",
@@ -273,7 +273,7 @@
   "roleLocked": "The role you choose during setup stays on this device.",
   "activityTitle": "Activity",
   "sampleActivity": "Sample travel history",
-  "sampleActivityHint": "These fictional trips show how SafeTrack summarizes places visited over time.",
+  "sampleActivityHint": "These fictional trips show how Salvus summarizes places visited over time.",
   "sevenDays": "7 days",
   "fourteenDays": "14 days",
   "recurringPlaces": "Days visited by place",
@@ -323,7 +323,7 @@
   "placesEmptyHint": "Add a zone around a familiar place and see how it relates to the last sample position.",
   "placesEmptyTitle": "No saved places yet",
   "removePlaceDetail": "Remove “{name}” from your saved places and the map?",
-  "settingsAbout": "About SafeTrack",
+  "settingsAbout": "About Salvus",
   "settingsAccount": "Account",
   "settingsDemoPrivacy": "The preview uses fictional positions and stays on this device.",
   "settingsDeviceGroup": "Device",
@@ -353,7 +353,7 @@
   "resetDemoHint": "Replace local sample zones, tracker activity, alerts and alert preferences with defaults? Your account, role and language stay the same.",
   "demoResetDone": "Sample data restored",
   "skipIntro": "Skip",
-  "demoOnboarding": "Explore SafeTrack with fictional locations and a sample tracker. You’ll confirm your role before continuing.",
+  "demoOnboarding": "Explore Salvus with fictional locations and a sample tracker. You’ll confirm your role before continuing.",
   "childAccess": "In this preview, only the paired parent role can view sample location, battery and connection status.",
   "disconnectHint": "End this sample connection on this device? You can pair again later.",
   "@updatedMinutes": {
@@ -459,5 +459,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "appearance": "Appearance",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "demoModeLabel": "Demo mode",
+  "enterDemo": "Try demo mode",
+  "exitDemo": "Exit demo mode",
+  "noTracker": "No tracker connected",
+  "parentTrackerSetup": "Set up a tracker",
+  "parentEmptyDetail": "Open your family account or use USB to set up a tracker. Live location is unavailable in this release.",
+  "childEmptyDetail": "Ask a parent to help set up the tracker. Pairing in demo mode uses a fictional family."
 }

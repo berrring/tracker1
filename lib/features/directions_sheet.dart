@@ -9,6 +9,21 @@ import '../data/safe_zone.dart';
 
 enum MapsProvider { twoGis, google, apple }
 
+Uri twoGisWalkingRoute(
+  MapPoint origin,
+  MapPoint destination, {
+  bool app = false,
+}) {
+  String coordinates(MapPoint point) =>
+      '${point.longitude.toStringAsFixed(6)},${point.latitude.toStringAsFixed(6)}';
+  final path =
+      '/routeSearch/rsType/pedestrian'
+      '/from/${coordinates(origin)}/to/${coordinates(destination)}';
+  return app
+      ? Uri(scheme: 'dgis', host: '2gis.ru', path: path)
+      : Uri.https('2gis.ru', '/bishkek$path');
+}
+
 Future<void> showDirections(BuildContext context, MapPoint destination) =>
     showModalBottomSheet<void>(
       context: context,
@@ -49,13 +64,8 @@ class _DirectionsSheetState extends State<_DirectionsSheet> {
         : home;
     String coordinates(MapPoint point) =>
         '${point.latitude.toStringAsFixed(6)},${point.longitude.toStringAsFixed(6)}';
-    String twoGisCoordinates(MapPoint point) =>
-        '${point.longitude.toStringAsFixed(6)},${point.latitude.toStringAsFixed(6)}';
-    final twoGisPath =
-        '/routeSearch/rsType/pedestrian/'
-        'from/${twoGisCoordinates(origin)}/to/${twoGisCoordinates(destination)}';
     final link = switch (provider) {
-      MapsProvider.twoGis => Uri.https('2gis.kg', '/bishkek$twoGisPath'),
+      MapsProvider.twoGis => twoGisWalkingRoute(origin, destination),
       MapsProvider.google => Uri.https('www.google.com', '/maps/dir/', {
         'api': '1',
         'origin': coordinates(origin),
@@ -87,17 +97,15 @@ class _DirectionsSheetState extends State<_DirectionsSheet> {
     final launched =
         (provider == MapsProvider.twoGis &&
             mobile &&
-            await launch(
-              Uri(scheme: 'dgis', host: '2gis.ru', path: twoGisPath),
-            )) ||
+            await launch(twoGisWalkingRoute(origin, destination, app: true))) ||
         await launch(link);
     if (!mounted) return;
-    if (launched) {
+    if (launched && provider != MapsProvider.twoGis) {
       Navigator.pop(context);
     } else {
       setState(() {
         opening = false;
-        failedLink = link;
+        failedLink = launched ? null : link;
       });
     }
   }

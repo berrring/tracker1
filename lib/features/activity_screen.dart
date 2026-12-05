@@ -37,7 +37,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           title: sampleStopTitle(s, stop),
           detail: s.timelineVisit,
           icon: Icons.place_outlined,
-          color: primary,
+          color: context.colors.primary,
         ),
       for (final event in widget.repo.events)
         if (!event.at.isBefore(selectedDate) && event.at.isBefore(end))
@@ -50,7 +50,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               _ => s.timelineWarning,
             },
             icon: trackerEventIcon(event.kind),
-            color: trackerEventColor(event.kind),
+            color: trackerEventColor(context, event.kind),
           ),
     ]..sort((a, b) => b.at.compareTo(a.at));
     final visitDays = {

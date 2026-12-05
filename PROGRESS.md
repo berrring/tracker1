@@ -1,3 +1,10 @@
+# Salvus rebrand
+
+- Rebranded the app, product docs and launcher assets as Salvus. The shield and dart appear in the app, on Android and iOS, and in the web startup screen. The existing firmware protocol label, app IDs, browser storage keys and auth callback URLs keep their compatibility values.
+- Parent and Child start with their own empty workspace. Parent setup opens Family account or USB setup. Both roles can explicitly enter and exit Demo mode. The selected role, demo preference and Light, Dark or System appearance persist independently. Account sample trackers also require Demo mode in the UI.
+- Both themes have their own MapLibre and illustrated map colors. 2GIS walking directions use the provider's documented app and web URLs with fictional longitude-first coordinates. Flutter analyze, 33 Flutter tests and four MapGL adapter tests passed.
+- The 2GIS website returned HTTP 403 from this host. Confirm route rendering on a device with 2GIS installed and check the native iOS launcher and Apple Maps on macOS. Existing framework fallback strings in Kyrgyz still depend on Flutter's locale support.
+
 # Checkpoint 15 — Competition release
 
 - Added retry after a map load failure and a nine-second limit per provider attempt. Chromium exercised the Places map online and with a forced timeout, picked and saved a zone center on the illustrated map, retried successfully, and reopened the saved zone after reload and while offline.

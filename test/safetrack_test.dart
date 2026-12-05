@@ -4,11 +4,13 @@ import 'package:safetrack_family/app/app.dart';
 import 'package:safetrack_family/data/demo_store.dart';
 import 'package:safetrack_family/data/mock_tracker_repository.dart';
 import 'package:safetrack_family/data/safe_zone.dart';
+import 'package:safetrack_family/features/directions_sheet.dart';
 import 'package:safetrack_family/features/map_screen.dart';
 import 'package:safetrack_family/maps/tracker_map.dart';
 
 class _Store implements DemoStore {
-  _Store({String? mode = 'parent'}) {
+  _Store({String? mode = 'parent', bool demo = true}) {
+    if (mode != null && demo) values['demoMode'] = 'true';
     if (mode != null) values['mode'] = mode;
   }
 
@@ -65,6 +67,42 @@ Future<void> enterPairingCode(WidgetTester tester) async {
 }
 
 void main() {
+  test('2GIS walking links encode fictional longitude before latitude', () {
+    const start = MapPoint(42.8775, 74.6019);
+    const finish = MapPoint(42.876611, 74.603);
+    const route =
+        '/routeSearch/rsType/pedestrian'
+        '/from/74.601900,42.877500/to/74.603000,42.876611';
+    expect(
+      twoGisWalkingRoute(start, finish).toString(),
+      'https://2gis.ru/bishkek$route',
+    );
+    expect(
+      twoGisWalkingRoute(start, finish, app: true).toString(),
+      'dgis://2gis.ru$route',
+    );
+  });
+  testWidgets('child empty workspace retains role and appearance', (
+    tester,
+  ) async {
+    final store = _Store(mode: 'child', demo: false);
+    await _openApp(tester, store: store);
+    expect(find.text('No tracker connected'), findsOneWidget);
+    expect(find.text('Family account'), findsNothing);
+    await tap(tester, find.byTooltip('Appearance'));
+    await tap(tester, find.text('Dark'));
+    expect(store.read('appearance'), 'dark');
+    expect(
+      Theme.of(tester.element(find.text('No tracker connected'))).brightness,
+      Brightness.dark,
+    );
+    await tap(tester, find.text('Try demo mode'));
+    expect(find.text('Demo mode'), findsOneWidget);
+    await tap(tester, find.text('Exit demo mode'));
+    expect(find.text('No tracker connected'), findsOneWidget);
+    expect(store.read('mode'), 'child');
+  });
+
   testWidgets('onboarding walks through location, zones and role selection', (
     tester,
   ) async {
@@ -82,15 +120,20 @@ void main() {
     await tap(tester, find.text('Get started'));
     await tap(tester, find.text('Get started').last);
     expect(store.read('mode'), 'parent');
+    expect(find.text('No tracker connected'), findsOneWidget);
+    expect(find.text('Ayan'), findsNothing);
+    expect(find.text('Family account'), findsOneWidget);
+    await tap(tester, find.text('Try demo mode'));
+    expect(store.read('demoMode'), 'true');
     expect(nav('Map'), findsOneWidget);
-    expect(find.text('Sample location'), findsOneWidget);
+    expect(find.text('Demo mode'), findsOneWidget);
   });
 
   testWidgets('desktop map and sidebar fit the available width', (
     tester,
   ) async {
     await _openApp(tester, size: const Size(1280, 720));
-    expect(find.text('SafeTrack'), findsOneWidget);
+    expect(find.text('Salvus'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(
       tester.getSize(find.byKey(const ValueKey('desktop-sidebar'))).width,
@@ -551,6 +594,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Get started'), 180);
     await tap(tester, find.text('Get started'));
     await tap(tester, find.text('Get started').last);
+    await tester.scrollUntilVisible(find.text('Try demo mode'), 180);
+    await tap(tester, find.text('Try demo mode'));
     for (final label in ['Places', 'Activity', 'Settings', 'Map']) {
       await tap(tester, nav(label));
       expect(tester.takeException(), isNull);

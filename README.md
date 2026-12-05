@@ -1,10 +1,10 @@
-# SafeTrack Family
+# Salvus
 
-SafeTrack Family is a Russian-first Flutter app for Android, iOS and web. The parent view shows a sample location and tracker status. The child view is a connection screen. A separate USB bench wizard can read device diagnostics and request a fixed test SMS with local approval.
+Salvus is a Russian-first Flutter app for Android, iOS and web. The parent view shows a sample location and tracker status. The child view is a connection screen. A separate USB bench wizard can read device diagnostics and request a fixed test SMS with local approval.
 
 ## Try the release
 
-Open the [SafeTrack web app](https://tracker1-six.vercel.app/). It uses fictional tracker locations and readings. The [competition demo walkthrough](COMPETITION_DEMO.md) covers the parent and child flows, safe zones, simulated alerts and offline map fallback.
+Open the [Salvus web app](https://tracker1-six.vercel.app/). Choose a role, then select **Try demo mode** to explore fictional tracker locations and readings. Appearance supports Light, Dark and System. The [competition demo walkthrough](COMPETITION_DEMO.md) covers the parent and child flows, safe zones, simulated alerts and offline map fallback.
 
 To create an Android release locally, install Flutter and Android Studio, then run:
 
@@ -32,7 +32,7 @@ On macOS, install Flutter and Xcode with the iOS simulator runtime, accept the X
 
 For family account builds and Vercel deployment, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
-## Use SafeTrack
+## Use Salvus
 
 - First-run onboarding explains the map and safe zone before choosing Parent or Child mode. The selected role stays on that installation.
 - Parent **Map** shows the last sample position, timestamp, accuracy, battery and connection. **Directions** offers 2GIS, Google Maps and, on iOS, Apple Maps for the sample point.

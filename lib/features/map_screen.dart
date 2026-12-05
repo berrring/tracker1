@@ -91,7 +91,7 @@ class _MapScreenState extends State<MapScreen> {
               SizedBox(
                 width: 326,
                 child: Material(
-                  color: surface,
+                  color: context.colors.surface,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
                     children: [details],
@@ -132,7 +132,7 @@ class _MapScreenState extends State<MapScreen> {
                 start: 14,
                 top: 10,
                 child: Material(
-                  color: surface,
+                  color: context.colors.surface,
                   borderRadius: BorderRadius.circular(SafeRadius.control),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -153,7 +153,7 @@ class _MapScreenState extends State<MapScreen> {
               shouldCloseOnMinExtent: false,
               builder: (context, scroll) => PointerInterceptor(
                 child: Material(
-                  color: surface,
+                  color: context.colors.surface,
                   elevation: 12,
                   clipBehavior: Clip.antiAlias,
                   shape: const RoundedRectangleBorder(
@@ -223,7 +223,7 @@ class _SheetHandle extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: muted,
+                  color: context.colors.muted,
                   borderRadius: BorderRadius.circular(SafeRadius.pill),
                 ),
               ),
@@ -253,15 +253,17 @@ class _TrackerDetails extends StatelessWidget {
     final sample = repo.location;
     final status = repo.status;
     final battery = repo.battery;
-    final connectionColor = repo.isOffline ? offline : success;
+    final connectionColor = repo.isOffline
+        ? context.colors.offline
+        : context.colors.success;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            const CircleAvatar(
-              backgroundColor: primaryContainer,
-              foregroundColor: primary,
+            CircleAvatar(
+              backgroundColor: context.colors.primaryContainer,
+              foregroundColor: context.colors.primary,
               child: Icon(Icons.person_outline_rounded),
             ),
             const SizedBox(width: SafeSpace.md),
@@ -290,7 +292,9 @@ class _TrackerDetails extends StatelessWidget {
                 child: Tag(
                   '$battery%',
                   battery < 20 ? SafeIcons.batteryAlert : SafeIcons.battery,
-                  accent: battery < 20 ? warning : primary,
+                  accent: battery < 20
+                      ? context.colors.warning
+                      : context.colors.primary,
                 ),
               ),
             ],
@@ -304,7 +308,7 @@ class _TrackerDetails extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(
                 Icons.notifications_outlined,
-                color: trackerEventColor(alert.kind),
+                color: trackerEventColor(context, alert.kind),
               ),
               title: Text(trackerEventTitle(s, alert.kind)),
               subtitle: Text(sampleTime(context, alert.at)),
@@ -373,7 +377,10 @@ class _TrackerDetails extends StatelessWidget {
         if (repo.hasDeviceData)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.schedule_outlined, color: primary),
+            leading: Icon(
+              Icons.schedule_outlined,
+              color: context.colors.primary,
+            ),
             title: Text(s.updateDetails),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => showDialog<void>(
@@ -401,7 +408,10 @@ class _TrackerDetails extends StatelessWidget {
           ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.crop_square_rounded, color: primary),
+          leading: Icon(
+            Icons.crop_square_rounded,
+            color: context.colors.primary,
+          ),
           title: Text(
             place == null || place!.name.isEmpty ? s.safeZone : place!.name,
           ),
@@ -481,7 +491,7 @@ class _DemoMapState extends State<DemoMap> {
         widget.edgeToEdge ? 0 : SafeRadius.map,
       ),
       child: ColoredBox(
-        color: mapBackground,
+        color: context.colors.mapBackground,
         child: LayoutBuilder(
           builder: (context, bounds) {
             final size = Size(bounds.maxWidth, bounds.maxHeight);
@@ -519,6 +529,7 @@ class _DemoMapState extends State<DemoMap> {
                             Positioned.fill(
                               child: CustomPaint(
                                 painter: _MapPainter(
+                                  colors: context.colors,
                                   sample: sample,
                                   labels: [s.park, s.square, s.river, s.lane],
                                   zone: widget.zone,
@@ -534,11 +545,11 @@ class _DemoMapState extends State<DemoMap> {
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     border: Border.all(
-                                      color: primary,
+                                      color: context.colors.primary,
                                       width: 3,
                                     ),
                                     shape: BoxShape.circle,
-                                    color: onPrimary,
+                                    color: context.colors.onPrimary,
                                     boxShadow: const [
                                       BoxShadow(
                                         color: Color(0x30000000),
@@ -547,12 +558,12 @@ class _DemoMapState extends State<DemoMap> {
                                       ),
                                     ],
                                   ),
-                                  child: const SizedBox.square(
+                                  child: SizedBox.square(
                                     dimension: 42,
                                     child: Icon(
                                       Icons.person,
                                       size: 22,
-                                      color: ink,
+                                      color: context.colors.ink,
                                     ),
                                   ),
                                 ),
@@ -571,14 +582,11 @@ class _DemoMapState extends State<DemoMap> {
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: Material(
-                        color: surface,
+                        color: context.colors.surface,
                         borderRadius: BorderRadius.circular(
                           widget.edgeToEdge ? 0 : SafeRadius.map,
                         ),
-                        child: Tag(
-                          widget.edgeToEdge ? s.mapLegend : s.mapLedger,
-                          Icons.layers_outlined,
-                        ),
+                        child: Tag(s.demoModeLabel, SafeIcons.demo),
                       ),
                     ),
                   ),
@@ -638,12 +646,12 @@ class _DemoMapState extends State<DemoMap> {
                   Center(
                     child: Material(
                       shape: const CircleBorder(),
-                      color: surface,
+                      color: context.colors.surface,
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Icon(
                           widget.status.icon,
-                          color: widget.status.accent,
+                          color: widget.status.accent(context),
                           size: 32,
                         ),
                       ),
@@ -660,6 +668,7 @@ class _DemoMapState extends State<DemoMap> {
 
 class _MapPainter extends CustomPainter {
   const _MapPainter({
+    required this.colors,
     required this.sample,
     required this.labels,
     required this.zone,
@@ -672,11 +681,13 @@ class _MapPainter extends CustomPainter {
   final List<SafeZone> additionalZones;
   final _MapProjection projection;
 
+  final SalvusColors colors;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 360, size.height / 380);
-    final paint = Paint()..color = mapBackground;
+    final paint = Paint()..color = colors.mapBackground;
     canvas.drawRect(const Rect.fromLTWH(-80, -90, 520, 560), paint);
     canvas.save();
     canvas.translate(182, 174);
@@ -686,8 +697,12 @@ class _MapPainter extends CustomPainter {
         final x = col * 64.0;
         final y = row * 47.0;
         paint.color = (row + col) % 3 == 0
-            ? const Color(0xff172b2e)
-            : const Color(0xff192e31);
+            ? (colors.isLight
+                  ? const Color(0xffe1ebe8)
+                  : const Color(0xff172b2e))
+            : (colors.isLight
+                  ? const Color(0xffe9f0ee)
+                  : const Color(0xff192e31));
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(x + 5, y + 5, 54, 37),
@@ -695,7 +710,9 @@ class _MapPainter extends CustomPainter {
           ),
           paint,
         );
-        paint.color = const Color(0xff21383b);
+        paint.color = (colors.isLight
+            ? const Color(0xffc6d8d4)
+            : const Color(0xff21383b));
         for (var unit = 0; unit < 3; unit++) {
           canvas.drawRRect(
             RRect.fromRectAndRadius(
@@ -713,7 +730,9 @@ class _MapPainter extends CustomPainter {
       }
     }
     paint
-      ..color = const Color(0xff365155)
+      ..color = (colors.isLight
+          ? const Color(0xffa7c0bd)
+          : const Color(0xff365155))
       ..strokeWidth = 6;
     for (var i = -5; i < 7; i++) {
       canvas.drawLine(Offset(-370, i * 47), Offset(380, i * 47), paint);
@@ -727,7 +746,9 @@ class _MapPainter extends CustomPainter {
       ..lineTo(71, 127)
       ..quadraticBezierTo(40, 129, -20, 108)
       ..close();
-    paint.color = const Color(0xff1b3430);
+    paint.color = (colors.isLight
+        ? const Color(0xffcde4d4)
+        : const Color(0xff1b3430));
     canvas.drawPath(park, paint);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -743,7 +764,9 @@ class _MapPainter extends CustomPainter {
     paint
       ..style = PaintingStyle.stroke
       ..strokeWidth = 28
-      ..color = const Color(0xff254b53);
+      ..color = (colors.isLight
+          ? const Color(0xff8ebdc6)
+          : const Color(0xff254b53));
     canvas.drawPath(river, paint);
     final avenue = Path()
       ..moveTo(-80, 302)
@@ -751,22 +774,32 @@ class _MapPainter extends CustomPainter {
       ..cubicTo(260, 201, 319, 214, 430, 128);
     paint
       ..strokeWidth = 13
-      ..color = const Color(0xff263e42);
+      ..color = (colors.isLight
+          ? const Color(0xffb9d2ce)
+          : const Color(0xff263e42));
     canvas.drawPath(avenue, paint);
     paint
       ..strokeWidth = 9
-      ..color = const Color(0xff516e70);
+      ..color = (colors.isLight
+          ? const Color(0xff7faaa4)
+          : const Color(0xff516e70));
     canvas.drawPath(avenue, paint);
     paint.style = PaintingStyle.fill;
     canvas.restore();
     for (final area in [?zone, ...additionalZones]) {
       final path = Path()
         ..addPolygon(area.outline.map(projection.project).toList(), true);
-      canvas.drawPath(path, Paint()..color = const Color(0x3870c9ba));
       canvas.drawPath(
         path,
         Paint()
-          ..color = primary
+          ..color = (colors.isLight
+              ? const Color(0x3814796e)
+              : const Color(0x3870c9ba)),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = colors.primary
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
@@ -781,8 +814,10 @@ class _MapPainter extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
           text: labels[i],
-          style: const TextStyle(
-            color: Color(0xffabbdbd),
+          style: TextStyle(
+            color: (colors.isLight
+                ? const Color(0xff425e60)
+                : const Color(0xffabbdbd)),
             fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
@@ -808,13 +843,16 @@ class _MapPainter extends CustomPainter {
       canvas.drawCircle(
         center,
         radius,
-        Paint()..color = const Color(0x2970c9ba),
+        Paint()
+          ..color = (colors.isLight
+              ? const Color(0x2914796e)
+              : const Color(0x2970c9ba)),
       );
       canvas.drawCircle(
         center,
         radius,
         Paint()
-          ..color = primary
+          ..color = colors.primary
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );
@@ -823,6 +861,7 @@ class _MapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MapPainter oldDelegate) =>
+      oldDelegate.colors.isLight != colors.isLight ||
       oldDelegate.sample != sample ||
       oldDelegate.zone != zone ||
       oldDelegate.additionalZones != additionalZones ||

@@ -142,7 +142,7 @@ class _SosDialogState extends State<SosDialog> {
     final disconnected = phase == SosDemoState.offline;
     return AlertDialog(
       scrollable: true,
-      icon: const Icon(SafeIcons.sos, color: danger),
+      icon: Icon(SafeIcons.sos, color: context.colors.danger),
       title: Text(s.sos),
       content: Column(
         mainAxisSize: MainAxisSize.min,

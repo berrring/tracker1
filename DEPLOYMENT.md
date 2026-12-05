@@ -1,4 +1,4 @@
-# SafeTrack Web on Vercel
+# Salvus Web on Vercel
 
 The Git repository contains a production Flutter release in `public/`. Vercel serves that directory as-is. Android, iOS, Flutter source and Arduino firmware stay in Git and are outside the served directory.
 

@@ -112,7 +112,7 @@ Future<void> _show(WidgetTester tester, _Account account, _Family repo) async {
       theme: familyTheme(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: AccountsScreen(accounts: account, families: repo),
+      home: AccountsScreen(demoMode: true, accounts: account, families: repo),
     ),
   );
   await tester.pumpAndSettle();

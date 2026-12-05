@@ -12,12 +12,16 @@ class SettingsScreen extends StatelessWidget {
     required this.onPair,
     required this.onResetDemo,
     required this.languageMenu,
+    required this.appearanceMenu,
+    required this.onExitDemo,
   });
 
   final MockTrackerRepository repo;
   final VoidCallback onPair;
   final VoidCallback onResetDemo;
   final Widget languageMenu;
+  final Widget appearanceMenu;
+  final VoidCallback onExitDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -51,9 +55,17 @@ class SettingsScreen extends StatelessWidget {
           s.settingsPreferences,
           children: [
             ListTile(
-              leading: const Icon(Icons.translate_rounded, color: primary),
+              leading: Icon(
+                Icons.translate_rounded,
+                color: context.colors.primary,
+              ),
               title: Text(s.language),
               trailing: languageMenu,
+            ),
+            ListTile(
+              leading: const Icon(Icons.brightness_6_outlined),
+              title: Text(s.appearance),
+              trailing: appearanceMenu,
             ),
             SwitchListTile(
               title: Text(s.notifyBattery),
@@ -75,12 +87,12 @@ class SettingsScreen extends StatelessWidget {
           s.settingsPrivacy,
           children: [
             ListTile(
-              leading: const Icon(Icons.lock_outline, color: primary),
+              leading: Icon(Icons.lock_outline, color: context.colors.primary),
               title: Text(s.parentMode),
               subtitle: Text(s.roleLocked),
             ),
             ListTile(
-              leading: const Icon(SafeIcons.demo, color: primary),
+              leading: Icon(SafeIcons.demo, color: context.colors.primary),
               title: Text(s.demoSource),
               subtitle: Text(s.settingsDemoPrivacy),
             ),
@@ -89,6 +101,11 @@ class SettingsScreen extends StatelessWidget {
         _SettingsGroup(
           s.settingsSupport,
           children: [
+            _SettingsAction(
+              icon: Icons.logout_rounded,
+              title: s.exitDemo,
+              onTap: onExitDemo,
+            ),
             _SettingsAction(
               icon: Icons.info_outline,
               title: s.settingsAbout,
@@ -132,12 +149,14 @@ class _SettingsGroup extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: context.type.titleMedium?.copyWith(color: muted),
+              style: context.type.titleMedium?.copyWith(
+                color: context.colors.muted,
+              ),
             ),
           ),
         ),
         Material(
-          color: surface,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(SafeRadius.card),
           clipBehavior: Clip.antiAlias,
           child: Column(children: children),
@@ -243,7 +262,7 @@ class _SettingsAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon, color: primary),
+    leading: Icon(icon, color: context.colors.primary),
     title: Text(title),
     trailing: const Icon(Icons.chevron_right_rounded),
     onTap: onTap,
@@ -257,12 +276,16 @@ class ChildConnectionScreen extends StatelessWidget {
     required this.onConnect,
     required this.onDisconnect,
     required this.languageMenu,
+    required this.appearanceMenu,
+    required this.onExitDemo,
   });
 
   final bool connected;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
   final Widget languageMenu;
+  final Widget appearanceMenu;
+  final VoidCallback onExitDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -271,6 +294,7 @@ class ChildConnectionScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(s.childMode),
         actions: [
+          appearanceMenu,
           languageMenu,
           const SizedBox(width: SafeSpace.sm),
         ],
@@ -281,12 +305,12 @@ class ChildConnectionScreen extends StatelessWidget {
           inset: SafeSpace.xl,
           children: [
             const SizedBox(height: SafeSpace.xxxl),
-            const Align(
+            Align(
               alignment: AlignmentDirectional.centerStart,
               child: CircleAvatar(
                 radius: 36,
-                foregroundColor: primary,
-                backgroundColor: primaryContainer,
+                foregroundColor: context.colors.primary,
+                backgroundColor: context.colors.primaryContainer,
                 child: Icon(Icons.link_rounded, size: 32),
               ),
             ),
@@ -307,7 +331,10 @@ class ChildConnectionScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: SafeSpace.md),
-            Text(s.settingsDemoPrivacy, style: context.type.bodySmall),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Tag(s.demoModeLabel, SafeIcons.demo),
+            ),
             const SizedBox(height: SafeSpace.md),
             if (connected)
               OutlinedButton(
@@ -336,6 +363,7 @@ class ChildConnectionScreen extends StatelessWidget {
               )
             else
               FilledButton(onPressed: onConnect, child: Text(s.connectParent)),
+            TextButton(onPressed: onExitDemo, child: Text(s.exitDemo)),
           ],
         ),
       ),

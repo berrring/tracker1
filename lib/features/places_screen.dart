@@ -33,7 +33,11 @@ class PlacesScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.crop_square_rounded, color: primary, size: 28),
+                Icon(
+                  Icons.crop_square_rounded,
+                  color: context.colors.primary,
+                  size: 28,
+                ),
                 const SizedBox(height: SafeSpace.md),
                 Text(s.placesEmptyTitle, style: context.type.titleLarge),
                 const SizedBox(height: SafeSpace.sm),
@@ -124,8 +128,8 @@ class PlacesScreen extends StatelessWidget {
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
             style: FilledButton.styleFrom(
-              backgroundColor: danger,
-              foregroundColor: background,
+              backgroundColor: context.colors.danger,
+              foregroundColor: context.colors.background,
             ),
             child: Text(s.deleteZone),
           ),
@@ -154,9 +158,9 @@ class _PlaceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     final color = switch (position) {
-      ZonePosition.inside => success,
-      ZonePosition.boundary || ZonePosition.outside => warning,
-      ZonePosition.unknown => offline,
+      ZonePosition.inside => context.colors.success,
+      ZonePosition.boundary || ZonePosition.outside => context.colors.warning,
+      ZonePosition.unknown => context.colors.offline,
     };
     return Panel(
       padding: EdgeInsets.zero,
@@ -317,7 +321,7 @@ class _ZoneEditorState extends State<_ZoneEditor> {
                       Text(
                         '$side ${s.metersUnit}',
                         style: context.type.titleMedium?.copyWith(
-                          color: primary,
+                          color: context.colors.primary,
                         ),
                       ),
                     ],

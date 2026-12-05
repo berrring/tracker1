@@ -10,11 +10,13 @@ class AccountsScreen extends StatelessWidget {
     required this.accounts,
     required this.families,
     this.connecting = false,
+    this.demoMode = false,
     this.retryConnection,
   });
   final AccountRepository? accounts;
   final FamilyRepository? families;
   final bool connecting;
+  final bool demoMode;
   final VoidCallback? retryConnection;
 
   @override
@@ -60,6 +62,7 @@ class AccountsScreen extends StatelessWidget {
                           key: ValueKey(id),
                           account: account,
                           repo: family,
+                          demoMode: demoMode,
                           id: id,
                         );
                 },
@@ -229,10 +232,12 @@ class _Workspace extends StatefulWidget {
     required this.account,
     required this.repo,
     required this.id,
+    required this.demoMode,
   });
   final AccountRepository account;
   final FamilyRepository repo;
   final String id;
+  final bool demoMode;
   @override
   State<_Workspace> createState() => _WorkspaceState();
 }
@@ -267,14 +272,14 @@ class _WorkspaceState extends State<_Workspace> {
           ? null
           : await Future.wait([
               widget.repo.members(family),
-              widget.repo.sampleDevices(family),
+              if (widget.demoMode) widget.repo.sampleDevices(family),
             ]);
       if (mounted) {
         setState(() {
           families = next;
           invites = data.last;
           roster = people?.first ?? [];
-          devices = people?.last ?? [];
+          devices = widget.demoMode ? people?.last ?? [] : [];
           selected = family;
           busy = false;
           failed = false;
@@ -500,36 +505,40 @@ class _WorkspaceState extends State<_Workspace> {
               ],
             ),
           ),
-          const SizedBox(height: SafeSpace.md),
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(s.sampleTracker, style: context.type.titleLarge),
-                if (!busy && devices.isEmpty) Text(s.accountNoReadings),
-                for (final device in devices)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.sensors_outlined),
-                    title: Text(
-                      device['label'] == 'Sample tracker'
-                          ? s.sampleTracker
-                          : device['label'] as String,
+          if (widget.demoMode) ...[
+            const SizedBox(height: SafeSpace.md),
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Tag(s.demoModeLabel, SafeIcons.demo),
+                  Text(s.sampleTracker, style: context.type.titleLarge),
+                  if (!busy && devices.isEmpty) Text(s.accountNoReadings),
+                  for (final device in devices)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.sensors_outlined),
+                      title: Text(
+                        device['label'] == 'Sample tracker'
+                            ? s.sampleTracker
+                            : device['label'] as String,
+                      ),
+                      subtitle: Text(
+                        _sampleStatus(context, device['device_status']),
+                      ),
                     ),
-                    subtitle: Text(
-                      _sampleStatus(context, device['device_status']),
+                  if (owner && devices.isEmpty)
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () =>
+                                run(() => widget.repo.addSampleDevice(family)),
+                      child: Text(s.accountAddTracker),
                     ),
-                  ),
-                if (owner && devices.isEmpty)
-                  OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () => run(() => widget.repo.addSampleDevice(family)),
-                    child: Text(s.accountAddTracker),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ],
     );
