@@ -26,6 +26,7 @@ class TrackerMap extends StatefulWidget {
     this.cameraCenter,
     this.onPick,
     this.edgeToEdge = false,
+    this.compact = false,
     this.attributionAboveSheet = false,
     this.overlayTop = 12,
   });
@@ -39,6 +40,7 @@ class TrackerMap extends StatefulWidget {
   final MapPoint? cameraCenter;
   final ValueChanged<MapPoint>? onPick;
   final bool edgeToEdge;
+  final bool compact;
   final bool attributionAboveSheet;
   final double overlayTop;
 
@@ -203,26 +205,27 @@ class _TrackerMapState extends State<TrackerMap> {
             )),
             child: map,
           ),
-          Positioned(
-            top: widget.overlayTop,
-            left: 12,
-            right: 68,
-            child: Align(
-              alignment: AlignmentDirectional.topStart,
-              child: Material(
-                color: surface,
-                borderRadius: BorderRadius.circular(SafeRadius.pill),
-                child: Tag(s.mapLegend, Icons.layers_outlined),
+          if (!widget.compact)
+            Positioned(
+              top: widget.overlayTop,
+              left: 12,
+              right: 68,
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: Material(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(SafeRadius.pill),
+                  child: Tag(s.mapLegend, Icons.layers_outlined),
+                ),
               ),
             ),
-          ),
-          if (actions case final active?)
+          if (!widget.compact && actions != null)
             Positioned(
               top: widget.overlayTop,
               right: 12,
               child: PointerInterceptor(
                 child: MapControls(
-                  actions: active,
+                  actions: actions!,
                   hasTracker: sample != null || widget.cameraCenter != null,
                 ),
               ),
@@ -343,10 +346,10 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
         await controller.addCircle(
           ml.CircleOptions(
             geometry: target,
-            circleRadius: 9,
-            circleColor: '#102522',
-            circleStrokeColor: '#70c9ba',
-            circleStrokeWidth: 3,
+            circleRadius: 10,
+            circleColor: '#70c9ba',
+            circleStrokeColor: '#102522',
+            circleStrokeWidth: 4,
           ),
         );
       }
@@ -373,7 +376,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
   Widget build(BuildContext context) => ml.MapLibreMap(
     styleString: trackerMapStyle,
     compassEnabled: false,
-    attributionButtonPosition: widget.atTop
+    attributionButtonPosition: widget.atTop && !kIsWeb
         ? ml.AttributionButtonPosition.topRight
         : ml.AttributionButtonPosition.bottomRight,
     initialCameraPosition: ml.CameraPosition(

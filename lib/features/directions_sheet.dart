@@ -126,7 +126,26 @@ class _DirectionsSheetState extends State<_DirectionsSheet> {
               ListTile(
                 enabled: !opening,
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.map_outlined, color: primary),
+                leading: switch (provider) {
+                  MapsProvider.twoGis => const CircleAvatar(
+                    backgroundColor: Color(0xffd9f69a),
+                    foregroundColor: Color(0xff283918),
+                    child: Text(
+                      '2',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  MapsProvider.google => const CircleAvatar(
+                    backgroundColor: Color(0xffe8f0fe),
+                    foregroundColor: Color(0xff174ea6),
+                    child: Icon(Icons.location_on_rounded),
+                  ),
+                  MapsProvider.apple => const CircleAvatar(
+                    backgroundColor: Color(0xffdff5ea),
+                    foregroundColor: Color(0xff225646),
+                    child: Icon(Icons.navigation_rounded),
+                  ),
+                },
                 title: Text(label(provider)),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                 onTap: () => open(provider),

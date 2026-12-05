@@ -265,6 +265,20 @@ class MockTrackerRepository extends ChangeNotifier {
     return true;
   }
 
+  void resetDemo() {
+    _status = TrackerStatus.fresh;
+    _pairedAt = now;
+    _stop = SampleStop.home;
+    _battery = 82;
+    _notifyBattery = true;
+    _notifyNetwork = true;
+    _visits.clear();
+    _events.clear();
+    _alert = null;
+    _recordFix(_pairedAt);
+    _save();
+  }
+
   void remove() {
     _status = TrackerStatus.empty;
     _contactAt = _fixAt = null;

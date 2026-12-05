@@ -111,7 +111,7 @@ void main() {
     expect(nav('Places'), findsOneWidget);
     expect(nav('Settings'), findsOneWidget);
     expect(find.text('Last known location'), findsOneWidget);
-    expect(find.textContaining('· ±18 m'), findsOneWidget);
+    expect(find.textContaining('±18 m'), findsOneWidget);
     expect(find.text('82%'), findsOneWidget);
     expect(find.text('Online · LTE'), findsOneWidget);
     final handle = find.byWidgetPredicate(
@@ -194,6 +194,7 @@ void main() {
       await _openApp(tester, store: store, repo: repo);
       expect(find.text('Sample connection active'), findsOneWidget);
       await tap(tester, find.text('Disconnect'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Disconnect'));
       expect(store.read('childConnected'), 'false');
       expect(find.text('Switch mode'), findsNothing);
       expect(store.read('mode'), 'child');
@@ -393,6 +394,34 @@ void main() {
     );
   });
 
+  testWidgets('demo reset restores fictional defaults and keeps the role', (
+    tester,
+  ) async {
+    final store = _Store();
+    final repo = MockTrackerRepository(store: store);
+    addTearDown(repo.dispose);
+    repo.select(TrackerStatus.lowBattery);
+    repo.advanceLocation();
+    repo.changePreferences(network: false);
+    await _openApp(tester, store: store, repo: repo);
+    await tap(tester, nav('Settings'));
+    await tester.scrollUntilVisible(find.text('Developer tools'), 320);
+    await tap(tester, find.text('Developer tools'));
+    await tap(tester, find.text('Reset demo'));
+    await tap(tester, find.text('Cancel'));
+    expect(repo.battery, 18);
+    await tap(tester, find.text('Reset demo'));
+    await tap(tester, find.widgetWithText(FilledButton, 'Reset demo'));
+    expect(repo.status, TrackerStatus.fresh);
+    expect(repo.stop, SampleStop.home);
+    expect(repo.battery, 82);
+    expect(repo.events, isEmpty);
+    expect(repo.notifyNetwork, isTrue);
+    expect(SavedPlace.restore(store.read('places'), null), hasLength(3));
+    expect(store.read('mode'), 'parent');
+    expect(store.read('language'), 'en');
+  });
+
   test('loss of connectivity during SOS prevents acknowledgement', () {
     final repo = MockTrackerRepository();
     final sending = repo.advanceSos(repo.startSos());
@@ -423,7 +452,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tap(tester, nav('Map'));
-      expect(find.textContaining('· ±18 m'), findsOneWidget);
+      expect(find.textContaining('±18 m'), findsOneWidget);
     },
   );
 
@@ -467,7 +496,7 @@ void main() {
         find.bySemanticsLabel('Expand or collapse tracker details'),
       );
       await tap(tester, find.text('Try again'));
-      expect(find.textContaining('· ±18 m'), findsOneWidget);
+      expect(find.textContaining('±18 m'), findsOneWidget);
     },
   );
 

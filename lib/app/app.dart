@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../data/account_repository.dart';
 import '../data/demo_store.dart';
@@ -268,6 +269,26 @@ class _ModeHomeState extends State<_ModeHome> {
     setState(() => places = value);
   }
 
+  void resetDemo() {
+    final s = context.strings;
+    savePlaces([
+      for (final (stop, label) in [
+        (SampleStop.home, s.sampleHome),
+        (SampleStop.school, s.sampleSchool),
+        (SampleStop.sports, s.sampleSports),
+      ])
+        SavedPlace(
+          id: 'sample-${stop.name}',
+          name: label,
+          zone: SafeZone(
+            center: MapPoint.fromDemoPosition(stop.x, stop.y),
+            sideMeters: SafeZone.defaultSide,
+          ),
+        ),
+    ]);
+    widget.repo.resetDemo();
+  }
+
   void setChildConnection(bool value) {
     widget.store.write('childConnected', value.toString());
     setState(() => childConnected = value);
@@ -320,6 +341,7 @@ class _ModeHomeState extends State<_ModeHome> {
       repo: widget.repo,
       places: places,
       onSavePlaces: savePlaces,
+      onResetDemo: resetDemo,
       interactiveMaps: widget.interactiveMaps,
       onPair: () => pair(child: false),
       languageMenu: languageMenu,
@@ -332,6 +354,7 @@ class _ParentShell extends StatefulWidget {
     required this.repo,
     required this.places,
     required this.onSavePlaces,
+    required this.onResetDemo,
     required this.interactiveMaps,
     required this.onPair,
     required this.languageMenu,
@@ -340,6 +363,7 @@ class _ParentShell extends StatefulWidget {
   final MockTrackerRepository repo;
   final List<SavedPlace> places;
   final ValueChanged<List<SavedPlace>> onSavePlaces;
+  final VoidCallback onResetDemo;
   final bool interactiveMaps;
   final VoidCallback onPair;
   final Widget languageMenu;
@@ -351,7 +375,11 @@ class _ParentShell extends StatefulWidget {
 class _ParentShellState extends State<_ParentShell> {
   int tab = 0;
 
-  void select(int value) => setState(() => tab = value);
+  void select(int value) {
+    if (value == tab) return;
+    HapticFeedback.selectionClick();
+    setState(() => tab = value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -393,6 +421,7 @@ class _ParentShellState extends State<_ParentShell> {
           repo: widget.repo,
           onPair: widget.onPair,
           languageMenu: widget.languageMenu,
+          onResetDemo: widget.onResetDemo,
         ),
       },
     );

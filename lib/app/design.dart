@@ -59,6 +59,15 @@ extension StatusCopy on TrackerStatus {
   };
 }
 
+String relativeSampleTime(AppLocalizations s, DateTime now, DateTime? value) {
+  if (value == null) return s.unknown;
+  final difference = now.difference(value);
+  if (difference.inMinutes < 1) return s.updatedJustNow;
+  if (difference.inHours < 1) return s.updatedMinutes(difference.inMinutes);
+  if (difference.inDays < 1) return s.updatedHours(difference.inHours);
+  return s.updatedDays(difference.inDays);
+}
+
 String sampleClock(BuildContext context, DateTime value) =>
     MaterialLocalizations.of(context).formatTimeOfDay(
       TimeOfDay.fromDateTime(value.toLocal()),

@@ -62,18 +62,23 @@ class PlacesScreen extends StatelessWidget {
           const SizedBox(height: SafeSpace.md),
           SizedBox(
             height: 166,
-            child: ExcludeSemantics(
-              child: IgnorePointer(
-                child: DemoMap(
-                  sample: repo.location,
-                  status: repo.status,
-                  zone: places.first.zone,
-                  additionalZones: [
-                    for (final place in places.skip(1)) place.zone,
-                  ],
-                  cameraCenter: places.first.zone.center,
-                  showControls: false,
-                ),
+            child: TrackerMap(
+              sample: repo.location,
+              status: repo.status,
+              zone: places.first.zone,
+              additionalZones: [for (final place in places.skip(1)) place.zone],
+              cameraCenter: places.first.zone.center,
+              interactive: interactiveMaps,
+              compact: true,
+              illustration: DemoMap(
+                sample: repo.location,
+                status: repo.status,
+                zone: places.first.zone,
+                additionalZones: [
+                  for (final place in places.skip(1)) place.zone,
+                ],
+                cameraCenter: places.first.zone.center,
+                showControls: false,
               ),
             ),
           ),

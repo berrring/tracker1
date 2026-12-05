@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../app/design.dart';
@@ -101,8 +102,8 @@ class _MapScreenState extends State<MapScreen> {
           );
         }
 
-        final initial = (218 / bounds.maxHeight).clamp(.30, .62);
-        final minimum = (118 / bounds.maxHeight).clamp(.16, initial);
+        final initial = (246 / bounds.maxHeight).clamp(.32, .62);
+        final minimum = (104 / bounds.maxHeight).clamp(.16, initial);
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final detailsHeight =
             344.0 +
@@ -110,12 +111,22 @@ class _MapScreenState extends State<MapScreen> {
             (position?.isStale == true ? 40 : 0);
         final expanded = (detailsHeight * scale / bounds.maxHeight).clamp(
           initial + .06,
-          .94,
+          .70,
         );
         return Stack(
           fit: StackFit.expand,
           children: [
-            map,
+            AnimatedBuilder(
+              animation: sheet,
+              child: map,
+              builder: (context, map) {
+                final extent = sheet.isAttached ? sheet.size : initial;
+                return Positioned.fill(
+                  bottom: bounds.maxHeight * extent - 12,
+                  child: map!,
+                );
+              },
+            ),
             if (widget.brand case final mark?)
               PositionedDirectional(
                 start: 14,
@@ -161,7 +172,7 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                     child: ListView(
                       controller: scroll,
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                       children: [
                         _SheetHandle(
                           onTap: () {
@@ -169,6 +180,7 @@ class _MapScreenState extends State<MapScreen> {
                             final target = sheet.size > initial + .03
                                 ? initial
                                 : expanded;
+                            HapticFeedback.selectionClick();
                             sheet.animateTo(
                               target,
                               duration: const Duration(milliseconds: 240),
@@ -307,9 +319,22 @@ class _TrackerDetails extends StatelessWidget {
         ],
         if (sample != null) ...[
           Text(s.sample, style: context.type.labelLarge),
-          Text(
-            '${sampleTime(context, sample.observedAt)} · ±${sample.accuracy} ${s.metersUnit}',
-            style: context.type.bodySmall,
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Tooltip(
+                message: sampleTime(context, sample.observedAt),
+                child: Text(
+                  relativeSampleTime(s, repo.now, sample.observedAt),
+                  style: context.type.bodySmall,
+                ),
+              ),
+              Text(
+                s.gpsAccuracy('±${sample.accuracy} ${s.metersUnit}'),
+                style: context.type.bodySmall,
+              ),
+            ],
           ),
           if (status != TrackerStatus.fresh || sample.isStale)
             Padding(
@@ -324,7 +349,7 @@ class _TrackerDetails extends StatelessWidget {
               ),
             ),
           const SizedBox(height: SafeSpace.md),
-          FilledButton.tonalIcon(
+          FilledButton.icon(
             onPressed: () => showDirections(context, MapPoint.demo(sample)),
             icon: const Icon(Icons.directions_outlined, size: 20),
             label: Text(s.directions),
@@ -346,9 +371,33 @@ class _TrackerDetails extends StatelessWidget {
         ],
         const Divider(height: SafeSpace.xxl),
         if (repo.hasDeviceData)
-          Text(
-            s.sampleLastContact(sampleTime(context, repo.lastContactAt)),
-            style: context.type.bodySmall,
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.schedule_outlined, color: primary),
+            title: Text(s.updateDetails),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (dialog) => AlertDialog(
+                scrollable: true,
+                title: Text(s.updateDetails),
+                content: Text(
+                  [
+                    if (sample != null)
+                      '${s.sample}: ${sampleTime(context, sample.observedAt)}',
+                    s.sampleLastContact(
+                      sampleTime(context, repo.lastContactAt),
+                    ),
+                  ].join('\n\n'),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog),
+                    child: Text(s.close),
+                  ),
+                ],
+              ),
+            ),
           ),
         ListTile(
           contentPadding: EdgeInsets.zero,

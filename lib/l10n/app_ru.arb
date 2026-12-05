@@ -356,5 +356,122 @@
         "type": "String"
       }
     }
+  },
+  "gpsAccuracy": "GPS {value}",
+  "updateDetails": "Сведения об обновлении",
+  "updatedJustNow": "Только что",
+  "updatedMinutes": "{count, plural, one{{count} минуту назад} few{{count} минуты назад} many{{count} минут назад} other{{count} минуты назад}}",
+  "updatedHours": "{count, plural, one{{count} час назад} few{{count} часа назад} many{{count} часов назад} other{{count} часа назад}}",
+  "updatedDays": "{count, plural, one{{count} день назад} few{{count} дня назад} many{{count} дней назад} other{{count} дня назад}}",
+  "resetDemo": "Сбросить демоданные",
+  "resetDemoHint": "Восстановить исходные примерные зоны, историю трекера, оповещения и их настройки? Аккаунт, роль и язык сохранятся.",
+  "demoResetDone": "Примерные данные восстановлены",
+  "skipIntro": "Пропустить",
+  "demoOnboarding": "Попробуйте SafeTrack с вымышленными местами и примерным трекером. Перед началом подтвердите свою роль.",
+  "childAccess": "В деморежиме примерные геопозицию, заряд и статус связи видит только подключённый родитель.",
+  "disconnectHint": "Завершить тестовое подключение на этом устройстве? Его можно настроить снова.",
+  "@updatedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@updatedHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@updatedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@gpsAccuracy": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOpening": "Открытие семейных аккаунтов",
+  "accountUnavailable": "Сервис аккаунтов недоступен",
+  "accountNeedsConfig": "Для аккаунтов требуется настройка Supabase. Локальный деморежим доступен.",
+  "accountStartupFailed": "Не удалось открыть семейные аккаунты. Локальный деморежим доступен.",
+  "accountCheckEmail": "Проверьте почту: мы отправили ссылку для подтверждения.",
+  "accountResetSent": "Если адрес зарегистрирован, на него придёт ссылка для сброса пароля.",
+  "accountLoginFailed": "Не удалось войти. Проверьте связь, пароль и подтверждение адреса.",
+  "accountRequestFailed": "Не удалось выполнить запрос. Проверьте связь и повторите попытку.",
+  "accountSignIn": "Войти",
+  "accountCreate": "Создать аккаунт",
+  "accountSendReset": "Отправить ссылку для сброса",
+  "accountChangePassword": "Задать новый пароль",
+  "accountHeading": "Семейные аккаунты",
+  "accountDescription": "Управляйте семьёй и проверяйте права доступа.",
+  "accountEmail": "Электронная почта",
+  "accountValidEmail": "Введите корректный адрес электронной почты.",
+  "accountPassword": "Пароль",
+  "accountEnterPassword": "Введите пароль.",
+  "accountPasswordLength": "Используйте не менее 8 символов.",
+  "accountWorking": "Выполняется",
+  "accountCreateLink": "Создать аккаунт",
+  "accountForgot": "Забыли пароль?",
+  "accountBack": "Вернуться ко входу",
+  "accountAccessFailed": "Не удалось выполнить запрос. Проверьте связь и права доступа.",
+  "accountInviteSent": "Приглашение появилось во входящих у получателя.",
+  "accountConfirmRevoke": "Отозвать доступ?",
+  "accountRevokeDetail": "Участник потеряет доступ к семье и её устройствам.",
+  "accountRevoke": "Отозвать",
+  "accountFamilies": "Ваши семьи",
+  "accountFamilyHint": "Одобренные участники видят статус общих устройств. Сбор геопозиции отключён.",
+  "accountCreateFamily": "Создать семью",
+  "accountRetry": "Повторить",
+  "accountRefresh": "Обновить",
+  "accountSignOut": "Выйти",
+  "accountLoading": "Загрузка семей",
+  "accountDataError": "Данные семьи недоступны. Проверьте связь и повторите попытку.",
+  "accountInvites": "Приглашения",
+  "accountInviteHint": "Принимайте приглашения только от знакомых семей.",
+  "accountAccept": "Принять",
+  "accountDecline": "Отклонить",
+  "accountEmpty": "Здесь появятся ваши семьи и входящие приглашения.",
+  "accountFamily": "Семья",
+  "accountMembers": "Участники",
+  "accountYou": "Вы",
+  "accountOwnerRole": "Владелец · управляет доступом",
+  "accountMemberRole": "Участник · видит статус устройств",
+  "accountRevokeMember": "Отозвать доступ участника",
+  "accountInviteMember": "Пригласить участника",
+  "accountNoReadings": "У этой семьи пока нет примерных показаний.",
+  "accountAddTracker": "Добавить пример трекера",
+  "accountReadingMissing": "Показания недоступны.",
+  "accountOnline": "В сети",
+  "accountUnknownNetwork": "Статус связи неизвестен",
+  "accountRecipient": "Почта получателя",
+  "accountFamilyName": "Название семьи",
+  "accountEnterFamilyName": "Введите название семьи.",
+  "accountCreateInvite": "Создать приглашение",
+  "accountBatteryStatus": "Заряд {battery}% · {connection}",
+  "@accountBatteryStatus": {
+    "placeholders": {
+      "battery": {
+        "type": "int"
+      },
+      "connection": {
+        "type": "String"
+      }
+    }
+  },
+  "accountMemberLabel": "Участник {id}",
+  "@accountMemberLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
   }
 }

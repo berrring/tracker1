@@ -1,3 +1,11 @@
+# Checkpoint 14 — Product polish
+
+- The map viewport now shrinks with the tracker sheet so the centered marker stays above it. Refined contrast, road hierarchy, building fills, and pin contrast. On web, provider attribution has its own position at the foot of the map. Tracker details separate connectivity, freshness, and GPS accuracy, with relative update times and an exact timestamp dialog.
+- Added a fixed onboarding footer, skip to role selection, reduced motion support, pairing review improvements, and disconnect confirmation. Localized family account UI and refined demo, battery, and connection wording. Verified the bundled Inter font covers English, Russian, and Kyrgyz letters.
+- Added Reset Demo under Developer Tools. It replaces local sample zones, visits, warnings, and readings with defaults and preserves account, role, and language. The reset regression checks cancellation and confirmation.
+- Flutter analyze, 31 Flutter tests, four MapGL tests, and the web build passed. Android ran on the emulator and Chromium passed the multilingual mobile and desktop smoke checks. Android and web captures are stored under `build/screenshots-polish/`. Supabase migrations, RLS, and firmware were preserved.
+- Next: verify native iOS and provider handoffs on devices, and review remaining legacy Kyrgyz copy and framework fallback strings with a native speaker.
+
 # Checkpoint 13 — Main mobile redesign
 
 - Kept the Midnight Teal palette and Inter. Verified glyph coverage for English, Russian, and Kyrgyz, translated the new interface, and enabled Kyrgyz as an app locale with a Russian fallback for framework strings Flutter does not provide in Kyrgyz.

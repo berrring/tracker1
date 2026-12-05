@@ -153,19 +153,19 @@ ThemeData familyTheme() {
   return base.copyWith(
     textTheme: type.copyWith(
       displaySmall: type.displaySmall?.copyWith(
-        fontSize: 42,
+        fontSize: 38,
         height: 1.08,
-        letterSpacing: -1.7,
+        letterSpacing: -1.25,
         fontWeight: FontWeight.w700,
         color: ink,
       ),
       headlineMedium: type.headlineMedium?.copyWith(
-        fontSize: 28,
+        fontSize: 26,
         fontWeight: FontWeight.w600,
         color: ink,
       ),
       headlineSmall: type.headlineSmall?.copyWith(
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: FontWeight.w600,
         color: ink,
       ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../app/design.dart';
 import '../data/mock_tracker_repository.dart';
@@ -9,11 +10,13 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.repo,
     required this.onPair,
+    required this.onResetDemo,
     required this.languageMenu,
   });
 
   final MockTrackerRepository repo;
   final VoidCallback onPair;
+  final VoidCallback onResetDemo;
   final Widget languageMenu;
 
   @override
@@ -99,7 +102,10 @@ class SettingsScreen extends StatelessWidget {
               icon: Icons.tune_rounded,
               title: s.developerTools,
               onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => _DeveloperTools(repo: repo)),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      _DeveloperTools(repo: repo, onResetDemo: onResetDemo),
+                ),
               ),
             ),
           ],
@@ -142,7 +148,8 @@ class _SettingsGroup extends StatelessWidget {
 }
 
 class _DeveloperTools extends StatelessWidget {
-  const _DeveloperTools({required this.repo});
+  const _DeveloperTools({required this.repo, required this.onResetDemo});
+  final VoidCallback onResetDemo;
   final MockTrackerRepository repo;
 
   @override
@@ -150,6 +157,40 @@ class _DeveloperTools extends StatelessWidget {
     final s = context.strings;
     return Scaffold(
       appBar: AppBar(title: Text(s.developerTools)),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(SafeSpace.lg),
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.restart_alt_rounded),
+            label: Text(s.resetDemo),
+            onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (dialog) => AlertDialog(
+                  scrollable: true,
+                  title: Text(s.resetDemo),
+                  content: Text(s.resetDemoHint),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog),
+                      child: Text(s.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: Text(s.resetDemo),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed != true || !context.mounted) return;
+              HapticFeedback.selectionClick();
+              onResetDemo();
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(s.demoResetDone)));
+            },
+          ),
+        ),
+      ),
       body: SafeArea(
         child: PageList(
           children: [
@@ -261,14 +302,36 @@ class ChildConnectionScreen extends StatelessWidget {
                     style: context.type.titleLarge,
                   ),
                   const SizedBox(height: SafeSpace.sm),
-                  Text(connected ? s.childPairReview : s.childReadyHint),
+                  Text(connected ? s.childAccess : s.childReadyHint),
                 ],
               ),
             ),
             const SizedBox(height: SafeSpace.md),
+            Text(s.settingsDemoPrivacy, style: context.type.bodySmall),
+            const SizedBox(height: SafeSpace.md),
             if (connected)
               OutlinedButton(
-                onPressed: onDisconnect,
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialog) => AlertDialog(
+                      scrollable: true,
+                      title: Text(s.disconnectChild),
+                      content: Text(s.disconnectHint),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialog),
+                          child: Text(s.cancel),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(dialog, true),
+                          child: Text(s.disconnectChild),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed == true && context.mounted) onDisconnect();
+                },
                 child: Text(s.disconnectChild),
               )
             else
