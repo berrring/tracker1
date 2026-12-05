@@ -2,6 +2,20 @@
 
 SafeTrack Family is a Russian-first Flutter app for Android, iOS and web. The parent view shows a sample location and tracker status. The child view is a connection screen. A separate USB bench wizard can read device diagnostics and request a fixed test SMS with local approval.
 
+## Try the release
+
+Open the [SafeTrack web app](https://tracker1-six.vercel.app/). It uses fictional tracker locations and readings. The [competition demo walkthrough](COMPETITION_DEMO.md) covers the parent and child flows, safe zones, simulated alerts and offline map fallback.
+
+To create an Android release locally, install Flutter and Android Studio, then run:
+
+```sh
+flutter pub get
+flutter gen-l10n
+flutter build apk --release
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. This project's release build currently uses the development debug signing key, so the APK is for local installation and testing. Do not distribute it as a store release. Store publishing requires a separately configured release signing key.
+
 ## Run locally
 
 Install the [stable Flutter SDK](https://docs.flutter.dev/install/archive). Connect an Android device or start an emulator, then run these commands from the project directory.
@@ -16,7 +30,7 @@ Select a running Android emulator or a connected Android phone. In Android Studi
 
 On macOS, install Flutter and Xcode with the iOS simulator runtime, accept the Xcode license, then run `flutter doctor -v`. The iOS project uses Swift Package Manager. Use `flutter run` with a booted iOS simulator or `flutter build ios --no-codesign` to check compilation. A physical device or distribution build requires a signing team configured in `ios/Runner.xcworkspace`.
 
-Run `flutter build apk --release` to build the competition APK at `build/app/outputs/flutter-apk/app-release.apk`. The project currently uses the development debug signing key for this sideloadable build. See [DEPLOYMENT.md](DEPLOYMENT.md) for the accounts-enabled build and Vercel instructions.
+For family account builds and Vercel deployment, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Use SafeTrack
 
@@ -53,4 +67,4 @@ node --test test/mapgl_adapter_test.cjs
 
 Map positions and tracker readings are fictional. The bench setup uses an explicitly chosen USB port and requires physical approval to save contacts or send a fixed test SMS. The firmware starts with its hardware profile disabled until the board revision and connections are checked. Live location, cloud pairing, remote configuration, push notifications and emergency-services integration remain outside this build.
 
-Native iOS and USB bench behavior require their respective devices and tooling for verification. The competition demo uses the simulator under Developer Tools and requires no physical tracker.
+The app's tracker and safe-zone flows use fictional sample data. Native iOS builds require macOS and Xcode. USB bench behavior requires compatible hardware for verification. The competition demo uses the simulator under Developer Tools and requires no physical tracker.
