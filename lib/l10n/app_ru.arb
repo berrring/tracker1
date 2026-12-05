@@ -1,6 +1,6 @@
 {
   "@@locale": "ru",
-  "appName": "SafeTrack Family",
+  "appName": "Salvus",
   "demo": "Пример",
   "map": "Карта",
   "events": "События",
@@ -9,7 +9,7 @@
   "language": "Язык интерфейса",
   "russian": "Русский",
   "english": "English",
-  "kyrgyz": "Кыргызча · русский интерфейс",
+  "kyrgyz": "Кыргызча",
   "ayan": "Аян",
   "aigul": "Айгуль",
   "timur": "Тимур",
@@ -17,9 +17,6 @@
   "selector": "Выбрать трекер",
   "selectTracker": "Трекеры семьи",
   "sample": "Последние известные данные",
-  "todayTime": "Сегодня, 14:32",
-  "staleTime": "Сегодня, 14:08",
-  "offlineTime": "Сегодня, 14:20",
   "accuracyGood": "±18 м",
   "accuracyStale": "±32 м",
   "accuracyOffline": "±24 м",
@@ -39,7 +36,6 @@
   "error": "Не удалось загрузить данные",
   "recent": "24 сек назад",
   "old": "24 мин назад",
-  "offlineAgo": "12 мин назад",
   "lastContact": "Последняя связь",
   "unknown": "Нет данных",
   "park": "Сад Листьев",
@@ -66,7 +62,7 @@
   "preferences": "Уведомления",
   "notifyBattery": "Низкий заряд",
   "notifyNetwork": "Потеря связи",
-  "notifyDetail": "Настройки сохраняются на этом устройстве. Push-уведомления недоступны.",
+  "notifyDetail": "Оповещения в приложении учитывают настройки устройства. Push-оповещения недоступны.",
   "remove": "Удалить устройство",
   "removePrompt": "Удалить этот трекер из примера карты и списка устройств?",
   "cancel": "Отмена",
@@ -118,7 +114,6 @@
   "demoAck": "Тест подтверждён",
   "demoSuccess": "Тестовый SOS подтверждён",
   "demoSuccessDetail": "Это только симуляция интерфейса. Реальное сообщение не отправлялось.",
-  "offlineLast": "Последняя связь с устройством: 12 мин назад.",
   "unconfirmed": "SOS не подтверждён.",
   "noDelivery": "Нет данных, подтверждающих доставку сигнала.",
   "hardwareTitle": "Физический трекер",
@@ -242,7 +237,7 @@
   "deleteZone": "Удалить зону",
   "deleteZonePrompt": "Удалить квадрат с карты родителя?",
   "zoneEmpty": "Отметьте квадрат вокруг места, где ребёнок может находиться.",
-  "zonePreviewNote": "Состояние зоны основано на последней примерной точке. Автооповещения недоступны.",
+  "zonePreviewNote": "Автооповещения недоступны.",
   "zoneCenter": "Центр зоны",
   "chooseOnMap": "Выбрать на карте",
   "tapZoneCenter": "Коснитесь карты, чтобы поставить центр квадрата.",
@@ -292,7 +287,7 @@
   "roleLocked": "Режим, выбранный при настройке, закрепляется на этом устройстве.",
   "activityTitle": "Активность",
   "sampleActivity": "Пример истории перемещений",
-  "sampleActivityHint": "Вымышленные поездки показывают, как SafeTrack обобщает посещения за выбранный период.",
+  "sampleActivityHint": "Вымышленные поездки показывают, как Salvus обобщает посещения за выбранный период.",
   "sevenDays": "7 дней",
   "fourteenDays": "14 дней",
   "recurringPlaces": "Дни посещений по местам",
@@ -307,5 +302,187 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sampleLastContact": "Последняя примерная связь: {time}",
+  "sampleStopNow": "Пример остановки: {stop}",
+  "sampleNextStop": "Смоделировать следующую остановку",
+  "sampleNoVisits": "За этот день нет примерных посещений.",
+  "sampleEventHistory": "История тестовых событий",
+  "sampleNoEvents": "За этот период нет тестовых событий.",
+  "@sampleLastContact": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@sampleStopNow": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDate": "Дата событий",
+  "copyLink": "Скопировать ссылку",
+  "dailyTimeline": "События дня",
+  "developerTools": "Инструменты разработчика",
+  "directions": "Маршрут",
+  "directionsDemoHint": "Выберите приложение для просмотра маршрута между примерными точками.",
+  "directionsUnavailable": "Не удалось открыть карту. Выберите другое приложение или скопируйте ссылку.",
+  "linkCopied": "Ссылка скопирована",
+  "googleMaps": "Google Карты",
+  "appleMaps": "Карты Apple",
+  "placeActions": "Действия с местом",
+  "placesEmptyHint": "Добавьте зону вокруг знакомого места, чтобы сравнить её с последней примерной геопозицией.",
+  "placesEmptyTitle": "Сохранённых мест пока нет",
+  "removePlaceDetail": "Удалить «{name}» из сохранённых мест и с карты?",
+  "settingsAbout": "О Salvus",
+  "settingsAccount": "Аккаунт",
+  "settingsDemoPrivacy": "Режим просмотра использует вымышленные точки и хранит их на этом устройстве.",
+  "settingsDeviceGroup": "Устройство",
+  "settingsPreferences": "Предпочтения",
+  "settingsPrivacy": "Конфиденциальность",
+  "settingsSupport": "Поддержка",
+  "timelineDemoHint": "Примерные посещения и оповещения, сначала новые.",
+  "timelineEmpty": "За этот день нет примерных событий.",
+  "timelineVisit": "Пример посещения",
+  "timelineWarning": "Пример предупреждения",
+  "timelineEventSos": "Тест SOS",
+  "trackerSheet": "Развернуть или свернуть сведения о трекере",
+  "@removePlaceDetail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gpsAccuracy": "GPS {value}",
+  "updateDetails": "Сведения об обновлении",
+  "updatedJustNow": "Только что",
+  "updatedMinutes": "{count, plural, one{{count} минуту назад} few{{count} минуты назад} many{{count} минут назад} other{{count} минуты назад}}",
+  "updatedHours": "{count, plural, one{{count} час назад} few{{count} часа назад} many{{count} часов назад} other{{count} часа назад}}",
+  "updatedDays": "{count, plural, one{{count} день назад} few{{count} дня назад} many{{count} дней назад} other{{count} дня назад}}",
+  "resetDemo": "Сбросить демоданные",
+  "resetDemoHint": "Восстановить исходные примерные зоны, историю трекера, оповещения и их настройки? Аккаунт, роль и язык сохранятся.",
+  "demoResetDone": "Примерные данные восстановлены",
+  "skipIntro": "Пропустить",
+  "demoOnboarding": "Попробуйте Salvus с вымышленными местами и примерным трекером. Перед началом подтвердите свою роль.",
+  "childAccess": "В деморежиме примерные геопозицию, заряд и статус связи видит только подключённый родитель.",
+  "disconnectHint": "Завершить тестовое подключение на этом устройстве? Его можно настроить снова.",
+  "@updatedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@updatedHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@updatedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@gpsAccuracy": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOpening": "Открытие семейных аккаунтов",
+  "accountUnavailable": "Сервис аккаунтов недоступен",
+  "accountNeedsConfig": "Для аккаунтов требуется настройка Supabase. Локальный деморежим доступен.",
+  "accountStartupFailed": "Не удалось открыть семейные аккаунты. Локальный деморежим доступен.",
+  "accountCheckEmail": "Проверьте почту: мы отправили ссылку для подтверждения.",
+  "accountResetSent": "Если адрес зарегистрирован, на него придёт ссылка для сброса пароля.",
+  "accountLoginFailed": "Не удалось войти. Проверьте связь, пароль и подтверждение адреса.",
+  "accountRequestFailed": "Не удалось выполнить запрос. Проверьте связь и повторите попытку.",
+  "accountSignIn": "Войти",
+  "accountCreate": "Создать аккаунт",
+  "accountSendReset": "Отправить ссылку для сброса",
+  "accountChangePassword": "Задать новый пароль",
+  "accountHeading": "Семейные аккаунты",
+  "accountDescription": "Управляйте семьёй и проверяйте права доступа.",
+  "accountEmail": "Электронная почта",
+  "accountValidEmail": "Введите корректный адрес электронной почты.",
+  "accountPassword": "Пароль",
+  "accountEnterPassword": "Введите пароль.",
+  "accountPasswordLength": "Используйте не менее 8 символов.",
+  "accountWorking": "Выполняется",
+  "accountCreateLink": "Создать аккаунт",
+  "accountForgot": "Забыли пароль?",
+  "accountBack": "Вернуться ко входу",
+  "accountAccessFailed": "Не удалось выполнить запрос. Проверьте связь и права доступа.",
+  "accountInviteSent": "Приглашение появилось во входящих у получателя.",
+  "accountConfirmRevoke": "Отозвать доступ?",
+  "accountRevokeDetail": "Участник потеряет доступ к семье и её устройствам.",
+  "accountRevoke": "Отозвать",
+  "accountFamilies": "Ваши семьи",
+  "accountFamilyHint": "Одобренные участники видят статус общих устройств. Сбор геопозиции отключён.",
+  "accountCreateFamily": "Создать семью",
+  "accountRetry": "Повторить",
+  "accountRefresh": "Обновить",
+  "accountSignOut": "Выйти",
+  "accountLoading": "Загрузка семей",
+  "accountDataError": "Данные семьи недоступны. Проверьте связь и повторите попытку.",
+  "accountInvites": "Приглашения",
+  "accountInviteHint": "Принимайте приглашения только от знакомых семей.",
+  "accountAccept": "Принять",
+  "accountDecline": "Отклонить",
+  "accountEmpty": "Здесь появятся ваши семьи и входящие приглашения.",
+  "accountFamily": "Семья",
+  "accountMembers": "Участники",
+  "accountYou": "Вы",
+  "accountOwnerRole": "Владелец · управляет доступом",
+  "accountMemberRole": "Участник · видит статус устройств",
+  "accountRevokeMember": "Отозвать доступ участника",
+  "accountInviteMember": "Пригласить участника",
+  "accountNoReadings": "У этой семьи пока нет примерных показаний.",
+  "accountAddTracker": "Добавить пример трекера",
+  "accountReadingMissing": "Показания недоступны.",
+  "accountOnline": "В сети",
+  "accountUnknownNetwork": "Статус связи неизвестен",
+  "accountRecipient": "Почта получателя",
+  "accountFamilyName": "Название семьи",
+  "accountEnterFamilyName": "Введите название семьи.",
+  "accountCreateInvite": "Создать приглашение",
+  "accountBatteryStatus": "Заряд {battery}% · {connection}",
+  "@accountBatteryStatus": {
+    "placeholders": {
+      "battery": {
+        "type": "int"
+      },
+      "connection": {
+        "type": "String"
+      }
+    }
+  },
+  "accountMemberLabel": "Участник {id}",
+  "@accountMemberLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "appearance": "Оформление",
+  "themeLight": "Светлая",
+  "themeDark": "Тёмная",
+  "themeSystem": "Системная",
+  "demoModeLabel": "Деморежим",
+  "enterDemo": "Открыть деморежим",
+  "exitDemo": "Выйти из деморежима",
+  "noTracker": "Трекер не подключён",
+  "parentTrackerSetup": "Настроить трекер",
+  "parentEmptyDetail": "Откройте семейный аккаунт или настройте трекер через USB. В этой версии геопозиция в реальном времени недоступна.",
+  "childEmptyDetail": "Попросите родителя помочь с настройкой трекера. Подключение в деморежиме использует вымышленную семью."
 }

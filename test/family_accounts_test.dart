@@ -4,6 +4,7 @@ import 'package:safetrack_family/app/design.dart';
 import 'package:safetrack_family/data/account_repository.dart';
 import 'package:safetrack_family/data/family_repository.dart';
 import 'package:safetrack_family/features/accounts_screen.dart';
+import 'package:safetrack_family/l10n/generated/app_localizations.dart';
 
 class _Account extends ChangeNotifier implements AccountRepository {
   @override
@@ -53,7 +54,7 @@ class _Family implements FamilyRepository {
   ];
   final List<RecordData> people = [
     {'user_id': 'owner', 'role': 'owner', 'label': 'Owner'},
-    {'user_id': 'other-user', 'role': 'member', 'label': 'Fixture member'},
+    {'user_id': 'other-user', 'role': 'member', 'label': 'Member other'},
   ];
   final List<bool> responses = [];
   String? invited;
@@ -69,6 +70,18 @@ class _Family implements FamilyRepository {
   Future<List<RecordData>> invitations() async => [...inbox];
   @override
   Future<List<RecordData>> members(String familyId) async => [...people];
+  final List<RecordData> devices = [];
+
+  @override
+  Future<List<RecordData>> sampleDevices(String familyId) async => [...devices];
+  @override
+  Future<void> addSampleDevice(String familyId) async {
+    devices.add({
+      'label': 'Sample tracker',
+      'device_status': {'battery_percent': 82, 'connectivity': 'online'},
+    });
+  }
+
   @override
   Future<void> createFamily(String name) async =>
       groups.add({'id': 'family', 'name': name});
@@ -97,7 +110,9 @@ Future<void> _show(WidgetTester tester, _Account account, _Family repo) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: familyTheme(),
-      home: AccountsScreen(accounts: account, families: repo),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: AccountsScreen(demoMode: true, accounts: account, families: repo),
     ),
   );
   await tester.pumpAndSettle();
@@ -163,16 +178,33 @@ void main() {
     await tester.enterText(find.byType(TextFormField), 'Fixture family');
     await tap(tester, find.widgetWithText(FilledButton, 'Create family').last);
     expect(find.text('Fixture family'), findsOneWidget);
+    await tap(tester, find.text('Add sample tracker'));
+    expect(find.text('82% battery · Online'), findsOneWidget);
     await tap(tester, find.text('Invite a member'));
     await tester.enterText(find.byType(TextFormField), email);
     await tap(tester, find.text('Create invitation'));
     expect(repo.invited, email);
     await tap(tester, find.byTooltip('Revoke member access'));
     await tap(tester, find.text('Revoke'));
-    expect(find.text('Fixture member'), findsNothing);
+    expect(find.text('Member other'), findsNothing);
     repo.offline = true;
     await tap(tester, find.text('Refresh'));
     expect(find.textContaining('Family data is unavailable'), findsOneWidget);
     expect(find.text('Fixture family'), findsNothing);
+    repo.offline = false;
+    await tap(tester, find.text('Retry'));
+    expect(find.text('Fixture family'), findsOneWidget);
+  });
+
+  testWidgets('member sees sample readings without owner controls', (
+    tester,
+  ) async {
+    final repo = _Family()
+      ..groups.add({'id': 'family', 'name': 'Fixture family'});
+    await repo.addSampleDevice('family');
+    await _show(tester, _Account()..userId = 'other-user', repo);
+    expect(find.text('82% battery · Online'), findsOneWidget);
+    expect(find.text('Add sample tracker'), findsNothing);
+    expect(find.text('Invite a member'), findsNothing);
   });
 }

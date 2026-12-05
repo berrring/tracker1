@@ -26,7 +26,27 @@ class PlacesScreen extends StatelessWidget {
     final s = context.strings;
     return PageList(
       children: [
-        SectionHeading(s.savedPlaces, s.savedPlacesHint),
+        SectionHeading(s.savedPlaces, ''),
+        if (places.isEmpty) ...[
+          const SizedBox(height: SafeSpace.lg),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.crop_square_rounded,
+                  color: context.colors.primary,
+                  size: 28,
+                ),
+                const SizedBox(height: SafeSpace.md),
+                Text(s.placesEmptyTitle, style: context.type.titleLarge),
+                const SizedBox(height: SafeSpace.sm),
+                Text(s.placesEmptyHint),
+              ],
+            ),
+          ),
+          const SizedBox(height: SafeSpace.lg),
+        ],
         FilledButton.icon(
           onPressed: () => editPlace(context),
           icon: const Icon(Icons.add_rounded),
@@ -34,29 +54,41 @@ class PlacesScreen extends StatelessWidget {
         ),
         const SizedBox(height: SafeSpace.xl),
         for (final place in places) ...[
-          Panel(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: primaryContainer,
-                foregroundColor: primary,
-                child: Icon(Icons.place_outlined),
-              ),
-              title: Text(place.name.isEmpty ? s.safeZone : place.name),
-              subtitle: Text(
-                zoneLabel(context, place.zone.positionOf(repo.location)),
-              ),
-              onTap: () => editPlace(context, place),
-              trailing: IconButton(
-                tooltip: s.deleteZone,
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () => deletePlace(context, place),
-              ),
-            ),
+          _PlaceRow(
+            place: place,
+            position: place.zone.positionOf(repo.location),
+            edit: () => editPlace(context, place),
+            remove: () => deletePlace(context, place),
           ),
           const SizedBox(height: SafeSpace.sm),
         ],
-        if (places.isNotEmpty) Text(s.zonePreviewNote),
+        if (places.isNotEmpty) ...[
+          const SizedBox(height: SafeSpace.md),
+          SizedBox(
+            height: 166,
+            child: TrackerMap(
+              sample: repo.location,
+              status: repo.status,
+              zone: places.first.zone,
+              additionalZones: [for (final place in places.skip(1)) place.zone],
+              cameraCenter: places.first.zone.center,
+              interactive: interactiveMaps,
+              compact: true,
+              illustration: DemoMap(
+                sample: repo.location,
+                status: repo.status,
+                zone: places.first.zone,
+                additionalZones: [
+                  for (final place in places.skip(1)) place.zone,
+                ],
+                cameraCenter: places.first.zone.center,
+                showControls: false,
+              ),
+            ),
+          ),
+          const SizedBox(height: SafeSpace.md),
+          Text(s.zonePreviewNote, style: context.type.bodySmall),
+        ],
       ],
     );
   }
@@ -85,7 +117,9 @@ class PlacesScreen extends StatelessWidget {
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(s.deleteZone),
-        content: Text(place.name.isEmpty ? s.safeZone : place.name),
+        content: Text(
+          s.removePlaceDetail(place.name.isEmpty ? s.safeZone : place.name),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
@@ -93,6 +127,10 @@ class PlacesScreen extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.colors.danger,
+              foregroundColor: context.colors.background,
+            ),
             child: Text(s.deleteZone),
           ),
         ],
@@ -101,6 +139,53 @@ class PlacesScreen extends StatelessWidget {
     if (context.mounted && confirmed == true) {
       onSave(places.where((item) => item.id != place.id).toList());
     }
+  }
+}
+
+class _PlaceRow extends StatelessWidget {
+  const _PlaceRow({
+    required this.place,
+    required this.position,
+    required this.edit,
+    required this.remove,
+  });
+  final SavedPlace place;
+  final ZonePosition position;
+  final VoidCallback edit;
+  final VoidCallback remove;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final color = switch (position) {
+      ZonePosition.inside => context.colors.success,
+      ZonePosition.boundary || ZonePosition.outside => context.colors.warning,
+      ZonePosition.unknown => context.colors.offline,
+    };
+    return Panel(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: .14),
+          foregroundColor: color,
+          child: const Icon(Icons.place_outlined, size: 20),
+        ),
+        title: Text(place.name.isEmpty ? s.safeZone : place.name),
+        subtitle: Text(
+          '${zoneLabel(context, position)} · ${place.zone.sideMeters} ${s.metersUnit}',
+          style: context.type.bodySmall?.copyWith(color: color),
+        ),
+        onTap: edit,
+        trailing: PopupMenuButton<bool>(
+          tooltip: s.placeActions,
+          onSelected: (editing) => editing ? edit() : remove(),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: true, child: Text(s.editZone)),
+            PopupMenuItem(value: false, child: Text(s.deleteZone)),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -187,13 +272,16 @@ class _ZoneEditorState extends State<_ZoneEditor> {
             ),
             const SizedBox(height: SafeSpace.md),
             SizedBox(
-              height: 250,
-              child: DemoMap(
-                sample: widget.sample,
-                status: widget.status,
-                zone: centerSelected ? zone : null,
-                cameraCenter: center,
-                showControls: false,
+              height: 220,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(SafeRadius.map),
+                child: DemoMap(
+                  sample: widget.sample,
+                  status: widget.status,
+                  zone: centerSelected ? zone : null,
+                  cameraCenter: center,
+                  showControls: false,
+                ),
               ),
             ),
             const SizedBox(height: SafeSpace.md),
@@ -222,8 +310,22 @@ class _ZoneEditorState extends State<_ZoneEditor> {
                       child: Text(s.useLastPosition),
                     ),
                   const Divider(height: SafeSpace.xl),
-                  Text(s.zoneSize, style: context.type.titleLarge),
-                  Text('$side ${s.metersUnit}'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.zoneSize,
+                          style: context.type.titleMedium,
+                        ),
+                      ),
+                      Text(
+                        '$side ${s.metersUnit}',
+                        style: context.type.titleMedium?.copyWith(
+                          color: context.colors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
                   Slider(
                     value: side.toDouble(),
                     min: SafeZone.minSide.toDouble(),
@@ -233,6 +335,19 @@ class _ZoneEditorState extends State<_ZoneEditor> {
                     semanticFormatterCallback: (value) =>
                         '${s.zoneSize}, ${value.round()} ${s.metersUnit}',
                     onChanged: (value) => setState(() => side = value.round()),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${SafeZone.minSide} ${s.metersUnit}',
+                        style: context.type.bodySmall,
+                      ),
+                      Text(
+                        '${SafeZone.maxSide} ${s.metersUnit}',
+                        style: context.type.bodySmall,
+                      ),
+                    ],
                   ),
                 ],
               ),
