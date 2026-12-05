@@ -1,11 +1,16 @@
+const trackerTileSource = 'https://tiles.openfreemap.org/backup_planet';
+
 // Vector tiles and fonts are served by OpenFreeMap.
-const trackerMapStyle = r'''{
+const trackerMapStyle =
+    r'''{
   "version": 8,
   "name": "SafeTrack Midnight Teal",
   "sources": {
     "openmaptiles": {
       "type": "vector",
-      "url": "https://tiles.openfreemap.org/backup_planet"
+      "url": "''' +
+    trackerTileSource +
+    r'''"
     }
   },
   "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",

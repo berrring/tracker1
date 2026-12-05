@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
 import 'package:material_ui/material_ui.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -49,10 +50,12 @@ class TrackerMap extends StatefulWidget {
 }
 
 class _TrackerMapState extends State<TrackerMap> {
+  late final _Provider preferredProvider;
   late _Provider provider;
   Timer? timeout;
+  http.Client? tileSourceClient;
   MapActions? actions;
-  var fallback = false;
+  int attempt = 0;
 
   @override
   void initState() {
@@ -60,7 +63,7 @@ class _TrackerMapState extends State<TrackerMap> {
     final mobile =
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
-    provider = !widget.interactive
+    preferredProvider = !widget.interactive
         ? _Provider.illustrated
         : kIsWeb
         ? (const bool.fromEnvironment('SAFETRACK_MAPGL')
@@ -69,32 +72,62 @@ class _TrackerMapState extends State<TrackerMap> {
         : mobile
         ? _Provider.mapLibre
         : _Provider.illustrated;
-    startTimeout();
+    provider = preferredProvider;
+    startAttempt();
   }
 
-  void startTimeout() {
+  void startAttempt() {
     timeout?.cancel();
+    tileSourceClient?.close();
+    tileSourceClient = null;
+    final currentAttempt = ++attempt;
     if (provider == _Provider.illustrated) return;
-    final attempted = provider;
-    timeout = Timer(const Duration(seconds: 9), () => unavailable(attempted));
+    timeout = Timer(
+      const Duration(seconds: 9),
+      () => unavailable(currentAttempt),
+    );
+    if (provider == _Provider.mapLibre) {
+      final client = http.Client();
+      tileSourceClient = client;
+      unawaited(checkTileSource(client, currentAttempt));
+    }
   }
 
-  void unavailable(_Provider attempted) {
-    if (!mounted || attempted != provider) return;
+  Future<void> checkTileSource(http.Client client, int currentAttempt) async {
+    try {
+      final response = await client.get(Uri.parse(trackerTileSource));
+      if (response.statusCode != 200) unavailable(currentAttempt);
+    } on Exception {
+      unavailable(currentAttempt);
+    } finally {
+      client.close();
+      if (identical(tileSourceClient, client)) {
+        tileSourceClient = null;
+        if (actions != null) timeout?.cancel();
+      }
+    }
+  }
+
+  void unavailable(int currentAttempt) {
+    if (!mounted || currentAttempt != attempt) return;
     setState(() {
       actions = null;
-      fallback = attempted == _Provider.mapLibre;
-      provider = switch (attempted) {
+      provider = switch (provider) {
         _Provider.mapGl => _Provider.mapLibre,
         _ => _Provider.illustrated,
       };
     });
-    startTimeout();
+    startAttempt();
   }
 
-  void ready(_Provider attempted, MapActions next) {
-    if (!mounted || attempted != provider) return;
-    timeout?.cancel();
+  void retry() {
+    setState(() => provider = preferredProvider);
+    startAttempt();
+  }
+
+  void ready(int currentAttempt, MapActions next) {
+    if (!mounted || currentAttempt != attempt) return;
+    if (tileSourceClient == null) timeout?.cancel();
     setState(() => actions = next);
   }
 
@@ -104,7 +137,7 @@ class _TrackerMapState extends State<TrackerMap> {
     if (geometry != _geometryOf(oldWidget) ||
         !listEquals(_zonesOf(widget), _zonesOf(oldWidget))) {
       actions = null;
-      startTimeout();
+      startAttempt();
     }
   }
 
@@ -124,6 +157,7 @@ class _TrackerMapState extends State<TrackerMap> {
   @override
   void dispose() {
     timeout?.cancel();
+    tileSourceClient?.close();
     super.dispose();
   }
 
@@ -131,20 +165,31 @@ class _TrackerMapState extends State<TrackerMap> {
   Widget build(BuildContext context) {
     final s = context.strings;
     if (provider == _Provider.illustrated) {
-      return fallback
+      return preferredProvider != _Provider.illustrated
           ? Stack(
               fit: StackFit.expand,
               children: [
                 widget.illustration,
                 Positioned(
                   left: 12,
-                  right: 12,
-                  top: widget.overlayTop + 42,
+                  right: widget.compact ? 12 : 68,
+                  top: widget.overlayTop + (widget.compact ? 0 : 42),
                   child: Align(
-                    alignment: AlignmentDirectional.bottomStart,
-                    child: Tag(
-                      s.mapServiceUnavailable,
-                      Icons.cloud_off_outlined,
+                    alignment: AlignmentDirectional.topStart,
+                    child: Material(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(SafeRadius.map),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(s.mapServiceUnavailable),
+                            TextButton(onPressed: retry, child: Text(s.retry)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -155,6 +200,7 @@ class _TrackerMapState extends State<TrackerMap> {
     final sample = widget.sample;
     final point = MapPoint.demo(sample);
     final current = provider;
+    final currentAttempt = attempt;
     final zone = widget.zone;
     final cameraCenter = widget.cameraCenter;
     var zoom = zone == null ? 16.0 : 15.0;
@@ -174,8 +220,8 @@ class _TrackerMapState extends State<TrackerMap> {
             cameraCenter: widget.cameraCenter,
             zoom: zoom,
             onPick: widget.onPick,
-            onReady: (next) => ready(current, next),
-            onUnavailable: () => unavailable(current),
+            onReady: (next) => ready(currentAttempt, next),
+            onUnavailable: () => unavailable(currentAttempt),
           )
         : _MapLibreSurface(
             additionalZones: widget.additionalZones,
@@ -186,8 +232,8 @@ class _TrackerMapState extends State<TrackerMap> {
             zoom: zoom,
             atTop: widget.attributionAboveSheet,
             onPick: widget.onPick,
-            onReady: (next) => ready(current, next),
-            onUnavailable: () => unavailable(current),
+            onReady: (next) => ready(currentAttempt, next),
+            onUnavailable: () => unavailable(currentAttempt),
           );
     return ClipRRect(
       borderRadius: BorderRadius.circular(
@@ -197,14 +243,7 @@ class _TrackerMapState extends State<TrackerMap> {
         fit: StackFit.expand,
         children: [
           const ColoredBox(color: mapBackground),
-          KeyedSubtree(
-            key: ValueKey((
-              current,
-              geometry,
-              Object.hashAll(_zonesOf(widget)),
-            )),
-            child: map,
-          ),
+          KeyedSubtree(key: ValueKey((current, currentAttempt)), child: map),
           if (!widget.compact)
             Positioned(
               top: widget.overlayTop,
