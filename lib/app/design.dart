@@ -59,21 +59,54 @@ extension StatusCopy on TrackerStatus {
   };
 }
 
-String locationTime(AppLocalizations s, TrackerStatus status) =>
-    switch (status) {
-      TrackerStatus.stale => s.staleTime,
-      TrackerStatus.offline => s.offlineTime,
-      _ => s.todayTime,
+String relativeSampleTime(AppLocalizations s, DateTime now, DateTime? value) {
+  if (value == null) return s.unknown;
+  final difference = now.difference(value);
+  if (difference.inMinutes < 1) return s.updatedJustNow;
+  if (difference.inHours < 1) return s.updatedMinutes(difference.inMinutes);
+  if (difference.inDays < 1) return s.updatedHours(difference.inHours);
+  return s.updatedDays(difference.inDays);
+}
+
+String sampleClock(BuildContext context, DateTime value) =>
+    MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(value.toLocal()),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+
+String sampleTime(BuildContext context, DateTime? value) {
+  if (value == null) return context.strings.unknown;
+  final date = MaterialLocalizations.of(context)
+      .formatShortDate(value.toLocal());
+  return '$date · ${sampleClock(context, value)}';
+}
+
+String sampleStopTitle(AppLocalizations s, SampleStop stop) => switch (stop) {
+  SampleStop.home => s.sampleHome,
+  SampleStop.school => s.sampleSchool,
+  SampleStop.sports => s.sampleSports,
+};
+
+String trackerEventTitle(AppLocalizations s, TrackerEventKind kind) =>
+    switch (kind) {
+      TrackerEventKind.sosAcknowledged => s.demoSuccess,
+      TrackerEventKind.sosUnconfirmed => s.unconfirmed,
+      TrackerEventKind.lowBattery => s.low,
+      TrackerEventKind.offline => s.offline,
     };
 
-String lastContact(AppLocalizations s, MockTrackerRepository repo) {
-  if (!repo.hasDeviceData) return s.unknown;
-  return switch (repo.status) {
-    TrackerStatus.offline => s.offlineAgo,
-    TrackerStatus.stale => s.old,
-    _ => s.recent,
-  };
-}
+Color trackerEventColor(TrackerEventKind kind) => switch (kind) {
+  TrackerEventKind.sosAcknowledged || TrackerEventKind.sosUnconfirmed => danger,
+  TrackerEventKind.lowBattery => warning,
+  TrackerEventKind.offline => offline,
+};
+
+IconData trackerEventIcon(TrackerEventKind kind) => switch (kind) {
+  TrackerEventKind.sosAcknowledged ||
+  TrackerEventKind.sosUnconfirmed => SafeIcons.sos,
+  TrackerEventKind.lowBattery => SafeIcons.batteryAlert,
+  TrackerEventKind.offline => Icons.cloud_off_outlined,
+};
 
 String networkLabel(AppLocalizations s, MockTrackerRepository repo) =>
     repo.hasDeviceData ? (repo.isOffline ? s.offline : s.online) : s.unknown;

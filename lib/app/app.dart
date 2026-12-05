@@ -1,4 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoLocalizations, GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../data/account_repository.dart';
 import '../data/demo_store.dart';
@@ -17,6 +22,29 @@ import '../l10n/generated/app_localizations.dart';
 import 'brand_mark.dart';
 import 'design.dart';
 
+// Flutter's stock framework labels fall back to Russian where Kyrgyz is
+// unsupported. SafeTrack strings use the generated Kyrgyz delegate.
+class _KyrgyzFrameworkFallback<T> extends LocalizationsDelegate<T> {
+  const _KyrgyzFrameworkFallback(this.delegate);
+  final LocalizationsDelegate<T> delegate;
+
+  @override
+  bool isSupported(Locale locale) =>
+      locale.languageCode == 'ky' || delegate.isSupported(locale);
+
+  @override
+  Future<T> load(Locale locale) =>
+      delegate.load(delegate.isSupported(locale) ? locale : const Locale('ru'));
+
+  @override
+  bool shouldReload(_KyrgyzFrameworkFallback<T> old) => false;
+}
+
+typedef AccountServices = ({
+  AccountRepository accounts,
+  FamilyRepository families,
+});
+
 class SafeTrackApp extends StatefulWidget {
   const SafeTrackApp({
     super.key,
@@ -25,12 +53,14 @@ class SafeTrackApp extends StatefulWidget {
     this.interactiveMaps = false,
     this.accounts,
     this.families,
+    this.connectAccounts,
   });
   final MockTrackerRepository? repository;
   final DemoStore? store;
   final bool interactiveMaps;
   final AccountRepository? accounts;
   final FamilyRepository? families;
+  final Future<AccountServices> Function()? connectAccounts;
 
   @override
   State<SafeTrackApp> createState() => _SafeTrackAppState();
@@ -39,8 +69,11 @@ class SafeTrackApp extends StatefulWidget {
 class _SafeTrackAppState extends State<SafeTrackApp> {
   final navigation = GlobalKey<NavigatorState>();
   bool accountOpen = false;
+  final accountConnection = ValueNotifier<Future<AccountServices>?>(null);
+  AccountRepository? connectedAccount;
   late final store = widget.store ?? browserDemoStore();
-  late final repo = widget.repository ?? MockTrackerRepository(store: store);
+  late final repo =
+      widget.repository ?? MockTrackerRepository(store: store, tick: true);
   late Locale locale = switch (store.read('language')) {
     'en' => const Locale('en'),
     'ky' => const Locale('ky'),
@@ -51,7 +84,26 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   void initState() {
     super.initState();
     widget.accounts?.addListener(openRecovery);
+    if (widget.connectAccounts != null) connectAccounts();
     openRecovery();
+  }
+
+  void connectAccounts() {
+    final connect = widget.connectAccounts;
+    if (connect == null) return;
+    final attempt = Future.sync(connect);
+    accountConnection.value = attempt;
+    attempt.then<void>((services) {
+      if (!mounted) {
+        if (services.accounts case final SupabaseAccountRepository account) {
+          account.dispose();
+        }
+        return;
+      }
+      connectedAccount = services.accounts;
+      connectedAccount?.addListener(openRecovery);
+      openRecovery();
+    }, onError: (Object _, StackTrace _) {});
   }
 
   bool get childMode => store.read('mode') == AppMode.child.name;
@@ -65,7 +117,11 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   }
 
   void openRecovery() {
-    if (childMode || widget.accounts?.recovering != true || accountOpen) return;
+    if (childMode ||
+        (connectedAccount ?? widget.accounts)?.recovering != true ||
+        accountOpen) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !accountOpen) {
         navigation.currentState?.pushNamed('/account');
@@ -76,6 +132,11 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   @override
   void dispose() {
     widget.accounts?.removeListener(openRecovery);
+    connectedAccount?.removeListener(openRecovery);
+    if (connectedAccount case final SupabaseAccountRepository account) {
+      account.dispose();
+    }
+    accountConnection.dispose();
     if (widget.repository == null) repo.dispose();
     super.dispose();
   }
@@ -85,9 +146,18 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
     onGenerateTitle: (context) => context.strings.appName,
     debugShowCheckedModeBanner: false,
     theme: familyTheme(),
-    locale: locale.languageCode == 'ky' ? const Locale('ru') : locale,
+    locale: locale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
+      _KyrgyzFrameworkFallback<MaterialLocalizations>(
+        GlobalMaterialLocalizations.delegate,
+      ),
+      _KyrgyzFrameworkFallback<WidgetsLocalizations>(
+        GlobalWidgetsLocalizations.delegate,
+      ),
+      _KyrgyzFrameworkFallback<CupertinoLocalizations>(
+        GlobalCupertinoLocalizations.delegate,
+      ),
       ...GlobalMaterialLocalizations.delegates,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
@@ -102,9 +172,17 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
         context,
         _AccountRoute(
           onVisibilityChanged: (value) => accountOpen = value,
-          child: AccountsScreen(
-            accounts: widget.accounts,
-            families: widget.families,
+          child: ValueListenableBuilder(
+            valueListenable: accountConnection,
+            builder: (context, future, _) => FutureBuilder(
+              future: future,
+              builder: (context, snapshot) => AccountsScreen(
+                accounts: snapshot.data?.accounts ?? widget.accounts,
+                families: snapshot.data?.families ?? widget.families,
+                connecting: snapshot.connectionState == ConnectionState.waiting,
+                retryConnection: snapshot.hasError ? connectAccounts : null,
+              ),
+            ),
           ),
         ),
       ),
@@ -191,6 +269,26 @@ class _ModeHomeState extends State<_ModeHome> {
     setState(() => places = value);
   }
 
+  void resetDemo() {
+    final s = context.strings;
+    savePlaces([
+      for (final (stop, label) in [
+        (SampleStop.home, s.sampleHome),
+        (SampleStop.school, s.sampleSchool),
+        (SampleStop.sports, s.sampleSports),
+      ])
+        SavedPlace(
+          id: 'sample-${stop.name}',
+          name: label,
+          zone: SafeZone(
+            center: MapPoint.fromDemoPosition(stop.x, stop.y),
+            sideMeters: SafeZone.defaultSide,
+          ),
+        ),
+    ]);
+    widget.repo.resetDemo();
+  }
+
   void setChildConnection(bool value) {
     widget.store.write('childConnected', value.toString());
     setState(() => childConnected = value);
@@ -243,6 +341,7 @@ class _ModeHomeState extends State<_ModeHome> {
       repo: widget.repo,
       places: places,
       onSavePlaces: savePlaces,
+      onResetDemo: resetDemo,
       interactiveMaps: widget.interactiveMaps,
       onPair: () => pair(child: false),
       languageMenu: languageMenu,
@@ -255,6 +354,7 @@ class _ParentShell extends StatefulWidget {
     required this.repo,
     required this.places,
     required this.onSavePlaces,
+    required this.onResetDemo,
     required this.interactiveMaps,
     required this.onPair,
     required this.languageMenu,
@@ -263,6 +363,7 @@ class _ParentShell extends StatefulWidget {
   final MockTrackerRepository repo;
   final List<SavedPlace> places;
   final ValueChanged<List<SavedPlace>> onSavePlaces;
+  final VoidCallback onResetDemo;
   final bool interactiveMaps;
   final VoidCallback onPair;
   final Widget languageMenu;
@@ -274,7 +375,11 @@ class _ParentShell extends StatefulWidget {
 class _ParentShellState extends State<_ParentShell> {
   int tab = 0;
 
-  void select(int value) => setState(() => tab = value);
+  void select(int value) {
+    if (value == tab) return;
+    HapticFeedback.selectionClick();
+    setState(() => tab = value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -302,6 +407,7 @@ class _ParentShellState extends State<_ParentShell> {
           places: widget.places,
           onPair: widget.onPair,
           onPlaces: () => select(1),
+          brand: const _Wordmark(),
           interactiveMaps: widget.interactiveMaps,
         ),
         1 => PlacesScreen(
@@ -310,11 +416,12 @@ class _ParentShellState extends State<_ParentShell> {
           onSave: widget.onSavePlaces,
           interactiveMaps: widget.interactiveMaps,
         ),
-        2 => const ActivityScreen(),
+        2 => ActivityScreen(repo: widget.repo),
         _ => SettingsScreen(
           repo: widget.repo,
           onPair: widget.onPair,
           languageMenu: widget.languageMenu,
+          onResetDemo: widget.onResetDemo,
         ),
       },
     );
@@ -324,15 +431,15 @@ class _ParentShellState extends State<_ParentShell> {
         if (!popped && tab != 0) select(0);
       },
       child: Scaffold(
-        appBar: wide
+        appBar: wide || tab == 0
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
                 centerTitle: false,
-                title: tab == 0 ? const _Wordmark() : Text(labels[tab]),
+                title: Text(labels[tab]),
               ),
         body: SafeArea(
-          top: wide,
+          top: wide || tab == 0,
           bottom: wide,
           child: wide
               ? Row(
@@ -420,15 +527,13 @@ class _Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      const BrandMark(size: 32),
+      const BrandMark(size: 26),
       const SizedBox(width: 10),
-      Flexible(
-        child: Text(
-          'SafeTrack',
-          overflow: TextOverflow.ellipsis,
-          style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
+      Text(
+        'SafeTrack',
+        style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
     ],
   );

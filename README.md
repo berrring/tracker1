@@ -12,21 +12,21 @@ flutter gen-l10n
 flutter run
 ```
 
-Select the Android target when prompted. To run iOS, use macOS with Xcode and an iOS simulator or device. The app uses Flutter's Material 3 widgets and runs locally. SDK and package downloads may require network access during setup.
+Select a running Android emulator or a connected Android phone. In Android Studio, pick the device in the toolbar and run `lib/main.dart`. For web, use `flutter run -d chrome`.
 
-To build a debug APK for an ARM64 Android device, run `flutter build apk --debug --target-platform android-arm64`. On macOS, `flutter build ios --no-codesign` checks the iOS build without code signing.
+On macOS, install Flutter and Xcode with the iOS simulator runtime, accept the Xcode license, then run `flutter doctor -v`. The iOS project uses Swift Package Manager. Use `flutter run` with a booted iOS simulator or `flutter build ios --no-codesign` to check compilation. A physical device or distribution build requires a signing team configured in `ios/Runner.xcworkspace`.
 
-For a browser preview, run `flutter run -d chrome`. The prebuilt deployment bundle in `public/` can be imported from GitHub into Vercel. See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment details.
+Run `flutter build apk --release` to build the competition APK at `build/app/outputs/flutter-apk/app-release.apk`. The project currently uses the development debug signing key for this sideloadable build. See [DEPLOYMENT.md](DEPLOYMENT.md) for the accounts-enabled build and Vercel instructions.
 
 ## Use SafeTrack
 
 - First-run onboarding explains the map and safe zone before choosing Parent or Child mode. The selected role stays on that installation.
-- Parent **Map** shows the last sample position, timestamp, accuracy, battery and connection. Tap **Open in Google Maps** to open the same sample point outside SafeTrack.
+- Parent **Map** shows the last sample position, timestamp, accuracy, battery and connection. **Directions** offers 2GIS, Google Maps and, on iOS, Apple Maps for the sample point.
 - In **Places**, name each place, choose its center on the map, and save the square. The status uses the most recent sample and reports when its accuracy overlaps the boundary.
 - In **Settings**, pair with a child’s phone or select **Tracker only** to try pairing from the parent’s phone. Use the sample code shown in the app and review access. Child mode has its own pairing and disconnect actions. These flows store the connection locally.
-- **Activity** shows fictional trips and counts distinct visit days per place over 7 or 14 days.
-- **Settings** also contains the language switch, notification preferences, tracker preview tools, family account access when configured, and the physical tracker’s USB wizard. Use the local serial utility on systems without Web Serial.
-- Mode, zone, connection, notification choices and language are saved on the device or in the browser. Push alerts and live tracker telemetry still require a backend integration.
+- **Activity** shows the event timeline and counts distinct fictional visit days per place over 7 or 14 days.
+- **Settings** contains language, notification choices, privacy controls and family accounts when configured. **Developer Tools** groups the tracker preview, Reset Demo and USB setup.
+- Role, zones, simulation state, pairing, preferences and language persist locally. The [competition demo walkthrough](COMPETITION_DEMO.md) covers a practice run, including offline use.
 
 ## Source and localization
 
@@ -36,7 +36,7 @@ For a browser preview, run `flutter run -d chrome`. The prebuilt deployment bund
 - `lib/hardware/` and `web/tracker_serial.js` implement the local USB transport and platform fallback.
 - [HARDWARE_SETUP.md](HARDWARE_SETUP.md) documents local USB and the serial utility. [firmware/README.md](firmware/README.md) covers the Arduino bench build.
 - `lib/data/mock_tracker_repository.dart` provides deterministic state, mock positions, pairing, notification preferences and SOS transitions.
-- `lib/l10n/` holds the Russian template, English translations and a partial Kyrgyz translation. Flutter generates the Dart localization files from these sources. The Kyrgyz option uses Russian pending translation review and support for Kyrgyz Material controls.
+- `lib/l10n/` holds the Russian template and English and Kyrgyz translations. Flutter generates the Dart localization files from these sources. Framework-provided control strings use the existing Russian fallback where Flutter lacks Kyrgyz support.
 
 Run the checks with:
 
@@ -46,10 +46,11 @@ flutter gen-l10n
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
+node --test test/mapgl_adapter_test.cjs
 ```
 
 ## Scope and limitations
 
 Map positions and tracker readings are fictional. The bench setup uses an explicitly chosen USB port and requires physical approval to save contacts or send a fixed test SMS. The firmware starts with its hardware profile disabled until the board revision and connections are checked. Live location, cloud pairing, remote configuration, push notifications and emergency-services integration remain outside this build.
 
-The Windows host's API 37 emulator did not complete boot. Browser and widget tests exercise the shared UI. Building or launching the iOS target requires macOS and Xcode. No Waveshare board was detected for an on-device check.
+Native iOS and USB bench behavior require their respective devices and tooling for verification. The competition demo uses the simulator under Developer Tools and requires no physical tracker.

@@ -28,9 +28,9 @@ abstract final class SafeSpace {
 abstract final class SafeRadius {
   static const small = 12.0;
   static const control = 14.0;
-  static const card = 20.0;
+  static const card = 16.0;
   static const map = 22.0;
-  static const sheet = 20.0;
+  static const sheet = 24.0;
   static const pill = 100.0;
 }
 
@@ -89,13 +89,15 @@ ThemeData familyTheme() {
         ),
     scaffoldBackgroundColor: background,
     dividerColor: line,
+    dividerTheme: const DividerThemeData(color: line, thickness: 1),
     appBarTheme: const AppBarTheme(
       backgroundColor: background,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      toolbarHeight: 56,
     ),
     navigationBarTheme: const NavigationBarThemeData(
-      height: 70,
+      height: 66,
       backgroundColor: surface,
       indicatorColor: primaryContainer,
       elevation: 0,
@@ -151,19 +153,19 @@ ThemeData familyTheme() {
   return base.copyWith(
     textTheme: type.copyWith(
       displaySmall: type.displaySmall?.copyWith(
-        fontSize: 42,
+        fontSize: 38,
         height: 1.08,
-        letterSpacing: -1.7,
+        letterSpacing: -1.25,
         fontWeight: FontWeight.w700,
         color: ink,
       ),
       headlineMedium: type.headlineMedium?.copyWith(
-        fontSize: 28,
+        fontSize: 26,
         fontWeight: FontWeight.w600,
         color: ink,
       ),
       headlineSmall: type.headlineSmall?.copyWith(
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: FontWeight.w600,
         color: ink,
       ),
@@ -183,6 +185,10 @@ ThemeData familyTheme() {
         color: muted,
       ),
       bodySmall: type.bodySmall?.copyWith(color: muted),
+      titleMedium: type.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: -.15,
+      ),
       labelMedium: type.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w500,

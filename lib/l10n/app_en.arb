@@ -9,7 +9,7 @@
   "language": "App language",
   "russian": "Русский",
   "english": "English",
-  "kyrgyz": "Кыргызча · Russian preview",
+  "kyrgyz": "Кыргызча",
   "ayan": "Ayan",
   "aigul": "Aigul",
   "timur": "Timur",
@@ -17,9 +17,6 @@
   "selector": "Select tracker",
   "selectTracker": "Family trackers",
   "sample": "Last known location",
-  "todayTime": "Today, 14:32",
-  "staleTime": "Today, 14:08",
-  "offlineTime": "Today, 14:20",
   "accuracyGood": "±18 m",
   "accuracyStale": "±32 m",
   "accuracyOffline": "±24 m",
@@ -39,7 +36,6 @@
   "error": "Couldn’t load data",
   "recent": "24 sec ago",
   "old": "24 min ago",
-  "offlineAgo": "12 min ago",
   "lastContact": "Last contact",
   "unknown": "No data",
   "park": "Leaf Garden",
@@ -66,7 +62,7 @@
   "preferences": "Notifications",
   "notifyBattery": "Low battery",
   "notifyNetwork": "Loss of connection",
-  "notifyDetail": "Preferences are saved on this device. Push alerts are unavailable.",
+  "notifyDetail": "In-app alerts use local preferences. Push alerts are unavailable.",
   "remove": "Remove tracker",
   "removePrompt": "Remove this sample tracker from the map and devices?",
   "cancel": "Cancel",
@@ -118,7 +114,6 @@
   "demoAck": "Test acknowledged",
   "demoSuccess": "SOS test acknowledged",
   "demoSuccessDetail": "This is a simulation of the interface. No real message was sent.",
-  "offlineLast": "Last contact with tracker: 12 min ago.",
   "unconfirmed": "SOS unconfirmed.",
   "noDelivery": "There is no evidence that the signal was delivered.",
   "hardwareTitle": "Physical tracker",
@@ -291,6 +286,177 @@
     "placeholders": {
       "number": {
         "type": "int"
+      }
+    }
+  },
+  "sampleLastContact": "Last sample contact: {time}",
+  "sampleStopNow": "Sample stop: {stop}",
+  "sampleNextStop": "Simulate next stop",
+  "sampleNoVisits": "No sample visits for this date.",
+  "sampleEventHistory": "Simulated event history",
+  "sampleNoEvents": "No simulated events for this period.",
+  "@sampleLastContact": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@sampleStopNow": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDate": "Timeline date",
+  "copyLink": "Copy link",
+  "dailyTimeline": "Daily timeline",
+  "developerTools": "Developer tools",
+  "directions": "Directions",
+  "directionsDemoHint": "Choose a map app to preview a route between sample locations.",
+  "directionsUnavailable": "Couldn’t open this provider. Choose another app or copy the link.",
+  "linkCopied": "Link copied",
+  "googleMaps": "Google Maps",
+  "appleMaps": "Apple Maps",
+  "placeActions": "Place actions",
+  "placesEmptyHint": "Add a zone around a familiar place and see how it relates to the last sample position.",
+  "placesEmptyTitle": "No saved places yet",
+  "removePlaceDetail": "Remove “{name}” from your saved places and the map?",
+  "settingsAbout": "About SafeTrack",
+  "settingsAccount": "Account",
+  "settingsDemoPrivacy": "The preview uses fictional positions and stays on this device.",
+  "settingsDeviceGroup": "Device",
+  "settingsPreferences": "Preferences",
+  "settingsPrivacy": "Privacy",
+  "settingsSupport": "Support",
+  "timelineDemoHint": "Sample visits and alerts, newest first.",
+  "timelineEmpty": "No sample activity for this date.",
+  "timelineVisit": "Sample visit",
+  "timelineWarning": "Sample warning",
+  "timelineEventSos": "SOS test",
+  "trackerSheet": "Expand or collapse tracker details",
+  "@removePlaceDetail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gpsAccuracy": "GPS {value}",
+  "updateDetails": "Update details",
+  "updatedJustNow": "Just now",
+  "updatedMinutes": "{count, plural, one{1 minute ago} other{{count} minutes ago}}",
+  "updatedHours": "{count, plural, one{1 hour ago} other{{count} hours ago}}",
+  "updatedDays": "{count, plural, one{1 day ago} other{{count} days ago}}",
+  "resetDemo": "Reset demo",
+  "resetDemoHint": "Replace local sample zones, tracker activity, alerts and alert preferences with defaults? Your account, role and language stay the same.",
+  "demoResetDone": "Sample data restored",
+  "skipIntro": "Skip",
+  "demoOnboarding": "Explore SafeTrack with fictional locations and a sample tracker. You’ll confirm your role before continuing.",
+  "childAccess": "In this preview, only the paired parent role can view sample location, battery and connection status.",
+  "disconnectHint": "End this sample connection on this device? You can pair again later.",
+  "@updatedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@updatedHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@updatedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@gpsAccuracy": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOpening": "Opening family accounts",
+  "accountUnavailable": "Account service unavailable",
+  "accountNeedsConfig": "This build needs Supabase configuration. You can still use the local tracker preview.",
+  "accountStartupFailed": "Family accounts could not start. You can still use the local tracker preview.",
+  "accountCheckEmail": "Check your email for a confirmation link.",
+  "accountResetSent": "If this address has an account, a reset link will arrive by email.",
+  "accountLoginFailed": "Sign-in failed. Check your connection, password and email confirmation.",
+  "accountRequestFailed": "Could not complete the request. Check your connection and try again.",
+  "accountSignIn": "Sign in",
+  "accountCreate": "Create account",
+  "accountSendReset": "Send reset link",
+  "accountChangePassword": "Set new password",
+  "accountHeading": "Family accounts",
+  "accountDescription": "Manage your family and review sharing permissions.",
+  "accountEmail": "Email",
+  "accountValidEmail": "Enter a valid email.",
+  "accountPassword": "Password",
+  "accountEnterPassword": "Enter your password.",
+  "accountPasswordLength": "Use at least 8 characters.",
+  "accountWorking": "Working",
+  "accountCreateLink": "Create an account",
+  "accountForgot": "Forgot password?",
+  "accountBack": "Back to sign in",
+  "accountAccessFailed": "Could not complete the request. Check your connection and access.",
+  "accountInviteSent": "Invitation added to the recipient’s account inbox.",
+  "accountConfirmRevoke": "Revoke access?",
+  "accountRevokeDetail": "This member will lose access to the family and its devices.",
+  "accountRevoke": "Revoke",
+  "accountFamilies": "Your families",
+  "accountFamilyHint": "Approved members can view shared device status. Live location collection is off.",
+  "accountCreateFamily": "Create family",
+  "accountRetry": "Retry",
+  "accountRefresh": "Refresh",
+  "accountSignOut": "Sign out",
+  "accountLoading": "Loading families",
+  "accountDataError": "Family data is unavailable. Check your connection and try again.",
+  "accountInvites": "Invitations",
+  "accountInviteHint": "Only accept an invitation from a family you trust.",
+  "accountAccept": "Accept",
+  "accountDecline": "Decline",
+  "accountEmpty": "Your families and incoming invitations will appear here.",
+  "accountFamily": "Family",
+  "accountMembers": "Members",
+  "accountYou": "You",
+  "accountOwnerRole": "Owner · manages access",
+  "accountMemberRole": "Member · views shared device status",
+  "accountRevokeMember": "Revoke member access",
+  "accountInviteMember": "Invite a member",
+  "accountNoReadings": "No sample tracker readings for this family yet.",
+  "accountAddTracker": "Add sample tracker",
+  "accountReadingMissing": "No reading available.",
+  "accountOnline": "Online",
+  "accountUnknownNetwork": "Connection unknown",
+  "accountRecipient": "Recipient email",
+  "accountFamilyName": "Family name",
+  "accountEnterFamilyName": "Enter a family name.",
+  "accountCreateInvite": "Create invitation",
+  "accountBatteryStatus": "{battery}% battery · {connection}",
+  "@accountBatteryStatus": {
+    "placeholders": {
+      "battery": {
+        "type": "int"
+      },
+      "connection": {
+        "type": "String"
+      }
+    }
+  },
+  "accountMemberLabel": "Member {id}",
+  "@accountMemberLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
       }
     }
   }

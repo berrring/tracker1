@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,7 +17,7 @@ abstract class AccountRepository implements Listenable {
 class SupabaseAccountRepository extends ChangeNotifier
     implements AccountRepository {
   SupabaseAccountRepository(this.client) {
-    client.auth.onAuthStateChange.listen(
+    _subscription = client.auth.onAuthStateChange.listen(
       (message) {
         if (message.event == AuthChangeEvent.passwordRecovery) {
           _recovering = true;
@@ -30,18 +32,20 @@ class SupabaseAccountRepository extends ChangeNotifier
   }
 
   static const nativeRedirect = 'com.safetrack.family://account';
-  static const webRedirect = 'https://tracker1-six.vercel.app/?account=1';
 
   final SupabaseClient client;
+  late final StreamSubscription<AuthState> _subscription;
   bool _recovering = false;
 
   String get redirect => kIsWeb
-      ? (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1')
-            ? Uri.base
-                  .replace(path: '/', query: 'account=1', fragment: '')
-                  .toString()
-            : webRedirect
+      ? Uri.parse(Uri.base.origin).resolve('/?account=1').toString()
       : nativeRedirect;
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
 
   @override
   bool get recovering => _recovering;

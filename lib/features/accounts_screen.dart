@@ -9,24 +9,42 @@ class AccountsScreen extends StatelessWidget {
     super.key,
     required this.accounts,
     required this.families,
+    this.connecting = false,
+    this.retryConnection,
   });
   final AccountRepository? accounts;
   final FamilyRepository? families;
+  final bool connecting;
+  final VoidCallback? retryConnection;
 
   @override
   Widget build(BuildContext context) {
+    final s = context.strings;
     final account = accounts;
     final family = families;
     return Scaffold(
-      appBar: AppBar(title: const Text('Family account')),
+      appBar: AppBar(title: Text(s.familyAccount)),
       body: SafeArea(
-        child: account == null || family == null
-            ? const PageList(
+        child: connecting
+            ? PageList(
+                children: [
+                  LinearProgressIndicator(semanticsLabel: s.accountOpening),
+                ],
+              )
+            : account == null || family == null
+            ? PageList(
                 children: [
                   SectionHeading(
-                    'Account service unavailable',
-                    'Sample tracker readings are available on this device.',
+                    s.accountUnavailable,
+                    retryConnection == null
+                        ? s.accountNeedsConfig
+                        : s.accountStartupFailed,
                   ),
+                  if (retryConnection != null)
+                    FilledButton(
+                      onPressed: retryConnection,
+                      child: Text(s.accountRetry),
+                    ),
                 ],
               )
             : ListenableBuilder(
@@ -82,6 +100,7 @@ class _SignInState extends State<_SignIn> {
   });
 
   Future<void> submit(_Mode action) async {
+    final s = context.strings;
     if (busy || form.currentState?.validate() != true) return;
     final address = email.text.trim();
     final pass = password.text;
@@ -95,17 +114,17 @@ class _SignInState extends State<_SignIn> {
           await widget.account.login(address, pass);
         case _Mode.register:
           await widget.account.register(address, pass);
-          feedback = 'Check your email for a confirmation link.';
+          feedback = s.accountCheckEmail;
         case _Mode.reset:
           await widget.account.reset(address);
-          feedback = 'If this address has an account, a reset link will arrive by email.';
+          feedback = s.accountResetSent;
         case _Mode.recover:
           await widget.account.changePassword(pass);
       }
     } catch (_) {
       feedback = action == _Mode.login
-          ? 'Sign-in failed. Check your connection, password and email confirmation.'
-          : 'Could not complete the request. Check your connection and try again.';
+          ? s.accountLoginFailed
+          : s.accountRequestFailed;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -113,19 +132,17 @@ class _SignInState extends State<_SignIn> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.strings;
     final action = widget.account.recovering ? _Mode.recover : mode;
     final title = switch (action) {
-      _Mode.login => 'Sign in',
-      _Mode.register => 'Create account',
-      _Mode.reset => 'Send reset link',
-      _Mode.recover => 'Set new password',
+      _Mode.login => s.accountSignIn,
+      _Mode.register => s.accountCreate,
+      _Mode.reset => s.accountSendReset,
+      _Mode.recover => s.accountChangePassword,
     };
     return PageList(
       children: [
-        const SectionHeading(
-          'Family accounts',
-          'Manage your family and review sharing permissions.',
-        ),
+        SectionHeading(s.accountHeading, s.accountDescription),
         Panel(
           child: Form(
             key: form,
@@ -137,11 +154,11 @@ class _SignInState extends State<_SignIn> {
                     TextFormField(
                       enabled: !busy,
                       controller: email,
-                      decoration: const InputDecoration(labelText: 'Email'),
+                      decoration: InputDecoration(labelText: s.accountEmail),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       validator: (value) =>
-                          _isEmail(value) ? null : 'Enter a valid email.',
+                          _isEmail(value) ? null : s.accountValidEmail,
                     ),
                     const SizedBox(height: SafeSpace.md),
                   ],
@@ -150,7 +167,7 @@ class _SignInState extends State<_SignIn> {
                       enabled: !busy,
                       controller: password,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password'),
+                      decoration: InputDecoration(labelText: s.accountPassword),
                       autofillHints: [
                         action == _Mode.login
                             ? AutofillHints.password
@@ -161,14 +178,14 @@ class _SignInState extends State<_SignIn> {
                               (action == _Mode.login ? 1 : 8)
                           ? null
                           : (action == _Mode.login
-                                ? 'Enter your password.'
-                                : 'Use at least 8 characters.'),
+                                ? s.accountEnterPassword
+                                : s.accountPasswordLength),
                       onFieldSubmitted: (_) => submit(action),
                     ),
                     const SizedBox(height: SafeSpace.md),
                   ],
                   if (busy)
-                    const LinearProgressIndicator(semanticsLabel: 'Working'),
+                    LinearProgressIndicator(semanticsLabel: s.accountWorking),
                   if (feedback case final message?)
                     Padding(
                       padding: const EdgeInsets.only(bottom: SafeSpace.md),
@@ -188,18 +205,18 @@ class _SignInState extends State<_SignIn> {
             children: [
               TextButton(
                 onPressed: busy ? null : () => switchTo(_Mode.register),
-                child: const Text('Create an account'),
+                child: Text(s.accountCreateLink),
               ),
               TextButton(
                 onPressed: busy ? null : () => switchTo(_Mode.reset),
-                child: const Text('Forgot password?'),
+                child: Text(s.accountForgot),
               ),
             ],
           )
         else if (action != _Mode.recover)
           TextButton(
             onPressed: busy ? null : () => switchTo(_Mode.login),
-            child: const Text('Back to sign in'),
+            child: Text(s.accountBack),
           ),
       ],
     );
@@ -224,6 +241,7 @@ class _WorkspaceState extends State<_Workspace> {
   List<RecordData> families = [];
   List<RecordData> invites = [];
   List<RecordData> roster = [];
+  List<RecordData> devices = [];
   String? selected;
   bool busy = true;
   bool failed = false;
@@ -246,13 +264,17 @@ class _WorkspaceState extends State<_Workspace> {
           ? selected
           : next.firstOrNull?['id'] as String?;
       final people = family == null
-          ? <RecordData>[]
-          : await widget.repo.members(family);
+          ? null
+          : await Future.wait([
+              widget.repo.members(family),
+              widget.repo.sampleDevices(family),
+            ]);
       if (mounted) {
         setState(() {
           families = next;
           invites = data.last;
-          roster = people;
+          roster = people?.first ?? [];
+          devices = people?.last ?? [];
           selected = family;
           busy = false;
           failed = false;
@@ -264,6 +286,7 @@ class _WorkspaceState extends State<_Workspace> {
           families = [];
           invites = [];
           roster = [];
+          devices = [];
           selected = null;
           busy = false;
           failed = true;
@@ -273,6 +296,7 @@ class _WorkspaceState extends State<_Workspace> {
   }
 
   Future<void> run(Future<void> Function() action, [String? success]) async {
+    final s = context.strings;
     if (busy) return;
     setState(() {
       busy = true;
@@ -282,13 +306,13 @@ class _WorkspaceState extends State<_Workspace> {
       await action();
       feedback = success;
     } catch (_) {
-      feedback =
-          'Could not complete the request. Check your connection and access.';
+      feedback = s.accountAccessFailed;
     }
     if (mounted) await reload();
   }
 
   Future<void> input(String? family) async {
+    final s = context.strings;
     final value = await showDialog<String>(
       context: context,
       builder: (_) => _EntryDialog(invitation: family != null),
@@ -297,29 +321,25 @@ class _WorkspaceState extends State<_Workspace> {
     if (family == null) {
       await run(() => widget.repo.createFamily(value));
     } else {
-      await run(
-        () => widget.repo.invite(family, value),
-        'Invitation added to the recipient’s account inbox.',
-      );
+      await run(() => widget.repo.invite(family, value), s.accountInviteSent);
     }
   }
 
   Future<void> revoke(String family, String member) async {
+    final s = context.strings;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Revoke access?'),
-        content: const Text(
-          'This member will lose access to the family and its devices.',
-        ),
+        title: Text(s.accountConfirmRevoke),
+        content: Text(s.accountRevokeDetail),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(s.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Revoke'),
+            child: Text(s.accountRevoke),
           ),
         ],
       ),
@@ -331,6 +351,7 @@ class _WorkspaceState extends State<_Workspace> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.strings;
     final family = selected;
     final owner = roster.any(
       (person) => person['user_id'] == widget.id && person['role'] == 'owner',
@@ -338,38 +359,31 @@ class _WorkspaceState extends State<_Workspace> {
     return PageList(
       maxWidth: 720,
       children: [
-        const SectionHeading(
-          'Your families',
-          'Approved members can view shared device status. Live location collection is off.',
-        ),
+        SectionHeading(s.accountFamilies, s.accountFamilyHint),
         Wrap(
           spacing: SafeSpace.sm,
           children: [
             FilledButton(
               onPressed: busy || failed ? null : () => input(null),
-              child: const Text('Create family'),
+              child: Text(s.accountCreateFamily),
             ),
             TextButton(
               onPressed: busy ? null : () => run(() async {}),
-              child: const Text('Refresh'),
+              child: Text(failed ? s.accountRetry : s.accountRefresh),
             ),
             TextButton(
               onPressed: busy ? null : () => run(widget.account.logout),
-              child: const Text('Sign out'),
+              child: Text(s.accountSignOut),
             ),
           ],
         ),
-        if (busy)
-          const LinearProgressIndicator(semanticsLabel: 'Loading families'),
-        if (failed)
-          const DemoNotice(
-            'Family data is unavailable. Check your network and select Refresh.',
-          ),
+        if (busy) LinearProgressIndicator(semanticsLabel: s.accountLoading),
+        if (failed) DemoNotice(s.accountDataError),
         if (feedback case final message?)
           Semantics(liveRegion: true, child: Text(message)),
         const SizedBox(height: SafeSpace.md),
         if (invites.isNotEmpty) ...[
-          Text('Invitations', style: context.type.titleLarge),
+          Text(s.accountInvites, style: context.type.titleLarge),
           for (final invite in invites)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: SafeSpace.xs),
@@ -381,9 +395,7 @@ class _WorkspaceState extends State<_Workspace> {
                       invite['family_name'] as String,
                       style: context.type.bodyLarge,
                     ),
-                    const Text(
-                      'Only accept an invitation from a family you trust.',
-                    ),
+                    Text(s.accountInviteHint),
                     Wrap(
                       spacing: SafeSpace.sm,
                       children: [
@@ -396,7 +408,7 @@ class _WorkspaceState extends State<_Workspace> {
                                     true,
                                   ),
                                 ),
-                          child: const Text('Accept'),
+                          child: Text(s.accountAccept),
                         ),
                         TextButton(
                           onPressed: busy
@@ -407,7 +419,7 @@ class _WorkspaceState extends State<_Workspace> {
                                     false,
                                   ),
                                 ),
-                          child: const Text('Decline'),
+                          child: Text(s.accountDecline),
                         ),
                       ],
                     ),
@@ -416,16 +428,13 @@ class _WorkspaceState extends State<_Workspace> {
               ),
             ),
         ],
-        if (!failed && !busy && families.isEmpty)
-          const Text(
-            'Your families and incoming invitations will appear here.',
-          ),
+        if (!failed && !busy && families.isEmpty) Text(s.accountEmpty),
         if (family != null) ...[
           DropdownButtonFormField<String>(
             key: ValueKey(family),
             initialValue: family,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Family'),
+            decoration: InputDecoration(labelText: s.accountFamily),
             items: [
               for (final row in families)
                 DropdownMenuItem(
@@ -443,6 +452,7 @@ class _WorkspaceState extends State<_Workspace> {
                       run(() async {
                         selected = value;
                         roster = [];
+                        devices = [];
                       });
                     }
                   },
@@ -452,24 +462,26 @@ class _WorkspaceState extends State<_Workspace> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Members', style: context.type.titleLarge),
+                Text(s.accountMembers, style: context.type.titleLarge),
                 for (final person in roster)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.person_outline),
                     title: Text(
                       person['user_id'] == widget.id
-                          ? 'You'
-                          : (person['label'] as String),
+                          ? s.accountYou
+                          : s.accountMemberLabel(
+                              (person['user_id'] as String).split('-').first,
+                            ),
                     ),
                     subtitle: Text(
                       person['role'] == 'owner'
-                          ? 'Owner · manages access'
-                          : 'Member · views shared device status',
+                          ? s.accountOwnerRole
+                          : s.accountMemberRole,
                     ),
                     trailing: owner && person['role'] == 'member'
                         ? IconButton(
-                            tooltip: 'Revoke member access',
+                            tooltip: s.accountRevokeMember,
                             icon: const Icon(Icons.person_remove_outlined),
                             onPressed: busy
                                 ? null
@@ -483,7 +495,37 @@ class _WorkspaceState extends State<_Workspace> {
                 if (owner)
                   OutlinedButton(
                     onPressed: busy ? null : () => input(family),
-                    child: const Text('Invite a member'),
+                    child: Text(s.accountInviteMember),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: SafeSpace.md),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(s.sampleTracker, style: context.type.titleLarge),
+                if (!busy && devices.isEmpty) Text(s.accountNoReadings),
+                for (final device in devices)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.sensors_outlined),
+                    title: Text(
+                      device['label'] == 'Sample tracker'
+                          ? s.sampleTracker
+                          : device['label'] as String,
+                    ),
+                    subtitle: Text(
+                      _sampleStatus(context, device['device_status']),
+                    ),
+                  ),
+                if (owner && devices.isEmpty)
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => run(() => widget.repo.addSampleDevice(family)),
+                    child: Text(s.accountAddTracker),
                   ),
               ],
             ),
@@ -492,6 +534,20 @@ class _WorkspaceState extends State<_Workspace> {
       ],
     );
   }
+}
+
+String _sampleStatus(BuildContext context, Object? status) {
+  final s = context.strings;
+  if (status is! Map) return s.accountReadingMissing;
+  final battery = status['battery_percent'];
+  final connection = switch (status['connectivity']) {
+    'online' => s.accountOnline,
+    'offline' => s.offline,
+    _ => s.accountUnknownNetwork,
+  };
+  return battery is int
+      ? s.accountBatteryStatus(battery, connection)
+      : connection;
 }
 
 bool _isEmail(String? value) {
@@ -517,40 +573,49 @@ class _EntryDialogState extends State<_EntryDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: Text(widget.invitation ? 'Invite a member' : 'Create family'),
-    content: Form(
-      key: form,
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: widget.invitation ? 'Recipient email' : 'Family name',
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(
+        widget.invitation ? s.accountInviteMember : s.accountCreateFamily,
+      ),
+      content: Form(
+        key: form,
+        child: TextFormField(
+          controller: controller,
+          decoration: InputDecoration(
+            labelText: widget.invitation
+                ? s.accountRecipient
+                : s.accountFamilyName,
+          ),
+          keyboardType: widget.invitation
+              ? TextInputType.emailAddress
+              : TextInputType.text,
+          maxLength: widget.invitation ? 254 : 80,
+          validator: (value) => widget.invitation
+              ? (_isEmail(value) ? null : s.accountValidEmail)
+              : ((value?.trim().isNotEmpty ?? false)
+                    ? null
+                    : s.accountEnterFamilyName),
         ),
-        keyboardType: widget.invitation
-            ? TextInputType.emailAddress
-            : TextInputType.text,
-        maxLength: widget.invitation ? 254 : 80,
-        validator: (value) => widget.invitation
-            ? (_isEmail(value) ? null : 'Enter a valid email.')
-            : ((value?.trim().isNotEmpty ?? false)
-                  ? null
-                  : 'Enter a family name.'),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (form.currentState?.validate() == true) {
-            Navigator.pop(context, controller.text.trim());
-          }
-        },
-        child: Text(widget.invitation ? 'Create invitation' : 'Create family'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(s.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (form.currentState?.validate() == true) {
+              Navigator.pop(context, controller.text.trim());
+            }
+          },
+          child: Text(
+            widget.invitation ? s.accountCreateInvite : s.accountCreateFamily,
+          ),
+        ),
+      ],
+    );
+  }
 }
