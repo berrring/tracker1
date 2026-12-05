@@ -17,6 +17,11 @@ import '../l10n/generated/app_localizations.dart';
 import 'brand_mark.dart';
 import 'design.dart';
 
+typedef AccountServices = ({
+  AccountRepository accounts,
+  FamilyRepository families,
+});
+
 class SafeTrackApp extends StatefulWidget {
   const SafeTrackApp({
     super.key,
@@ -25,12 +30,14 @@ class SafeTrackApp extends StatefulWidget {
     this.interactiveMaps = false,
     this.accounts,
     this.families,
+    this.connectAccounts,
   });
   final MockTrackerRepository? repository;
   final DemoStore? store;
   final bool interactiveMaps;
   final AccountRepository? accounts;
   final FamilyRepository? families;
+  final Future<AccountServices> Function()? connectAccounts;
 
   @override
   State<SafeTrackApp> createState() => _SafeTrackAppState();
@@ -39,6 +46,8 @@ class SafeTrackApp extends StatefulWidget {
 class _SafeTrackAppState extends State<SafeTrackApp> {
   final navigation = GlobalKey<NavigatorState>();
   bool accountOpen = false;
+  final accountConnection = ValueNotifier<Future<AccountServices>?>(null);
+  AccountRepository? connectedAccount;
   late final store = widget.store ?? browserDemoStore();
   late final repo = widget.repository ?? MockTrackerRepository(store: store);
   late Locale locale = switch (store.read('language')) {
@@ -51,7 +60,26 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   void initState() {
     super.initState();
     widget.accounts?.addListener(openRecovery);
+    if (widget.connectAccounts != null) connectAccounts();
     openRecovery();
+  }
+
+  void connectAccounts() {
+    final connect = widget.connectAccounts;
+    if (connect == null) return;
+    final attempt = Future.sync(connect);
+    accountConnection.value = attempt;
+    attempt.then<void>((services) {
+      if (!mounted) {
+        if (services.accounts case final SupabaseAccountRepository account) {
+          account.dispose();
+        }
+        return;
+      }
+      connectedAccount = services.accounts;
+      connectedAccount?.addListener(openRecovery);
+      openRecovery();
+    }, onError: (Object _, StackTrace _) {});
   }
 
   bool get childMode => store.read('mode') == AppMode.child.name;
@@ -65,7 +93,11 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   }
 
   void openRecovery() {
-    if (childMode || widget.accounts?.recovering != true || accountOpen) return;
+    if (childMode ||
+        (connectedAccount ?? widget.accounts)?.recovering != true ||
+        accountOpen) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !accountOpen) {
         navigation.currentState?.pushNamed('/account');
@@ -76,6 +108,11 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
   @override
   void dispose() {
     widget.accounts?.removeListener(openRecovery);
+    connectedAccount?.removeListener(openRecovery);
+    if (connectedAccount case final SupabaseAccountRepository account) {
+      account.dispose();
+    }
+    accountConnection.dispose();
     if (widget.repository == null) repo.dispose();
     super.dispose();
   }
@@ -102,9 +139,17 @@ class _SafeTrackAppState extends State<SafeTrackApp> {
         context,
         _AccountRoute(
           onVisibilityChanged: (value) => accountOpen = value,
-          child: AccountsScreen(
-            accounts: widget.accounts,
-            families: widget.families,
+          child: ValueListenableBuilder(
+            valueListenable: accountConnection,
+            builder: (context, future, _) => FutureBuilder(
+              future: future,
+              builder: (context, snapshot) => AccountsScreen(
+                accounts: snapshot.data?.accounts ?? widget.accounts,
+                families: snapshot.data?.families ?? widget.families,
+                connecting: snapshot.connectionState == ConnectionState.waiting,
+                retryConnection: snapshot.hasError ? connectAccounts : null,
+              ),
+            ),
           ),
         ),
       ),

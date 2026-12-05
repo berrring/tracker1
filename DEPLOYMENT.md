@@ -38,14 +38,17 @@ Visit `http://127.0.0.1:8394/`. To open hardware setup directly, use `/#/hardwar
 
 ## Family account configuration
 
-For an accounts-enabled release, pass `--dart-define=SUPABASE_URL=https://wbtugwsqvqjifblkkjmp.supabase.co` and `--dart-define=SUPABASE_PUBLISHABLE_KEY=<project publishable key>` to the Flutter build. Supply the publishable key from your local environment. Only the publishable key belongs in a client bundle. The demo works with these values omitted.
+For an accounts-enabled build, create `build/supabase-client.local.json` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the project's Connect panel. Then run `flutter run --dart-define-from-file=build/supabase-client.local.json` or `flutter build web --dart-define-from-file=build/supabase-client.local.json`. The client accepts a publishable key or legacy anonymous key. Keep secret and service-role keys outside Flutter. The local tracker preview works with these values omitted.
+
+Apply the versioned migrations in `supabase/migrations/` in order to an isolated test project before connecting the build. The sample-tracker migration adds an owner-only action to provision one fictional tracker per family. The owner and approved members can read its sample status. The regular tracker screens continue to use local sample data.
 
 In [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/wbtugwsqvqjifblkkjmp/auth/url-configuration), set the Site URL to `https://tracker1-six.vercel.app` and allow these exact callback URLs:
 
 - Web: `https://tracker1-six.vercel.app/?account=1`
 - Android and iOS: `com.safetrack.family://account`
+- For a web preview on another origin, allow that origin with `/?account=1`. Use a fixed port during local testing so the redirect and stored session use the same origin.
 
-Enable email confirmation for the Email provider. For a live smoke test, use two authorized isolated email accounts. Confirm signup, sign in, reload, create a family, accept the in-app invitation from the second account, revoke membership as owner and refresh from the second account. Test the reset email and confirm that its link opens the password-change form. Use a permitted SMTP setup for external test addresses.
+Enable email confirmation for the Email provider and use test inboxes dedicated to fictional accounts. Confirm signup, sign in, reload, create a family and add a sample tracker. Accept the in-app invitation from a second account and verify that it can read the sample but cannot invite or add trackers. Revoke membership as owner, then verify that the second account loses access. Open the reset email on the browser or device that requested it so the stored PKCE verifier is available. Confirm the link opens the password-change form, then verify sign out and sign in with the replacement password. Use an authorized SMTP test setup for email delivery.
 
 For an authenticated CLI deployment run these commands from the repository root. Use the project's Git import for automatic redeploys.
 

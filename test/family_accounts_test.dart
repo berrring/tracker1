@@ -69,6 +69,18 @@ class _Family implements FamilyRepository {
   Future<List<RecordData>> invitations() async => [...inbox];
   @override
   Future<List<RecordData>> members(String familyId) async => [...people];
+  final List<RecordData> devices = [];
+
+  @override
+  Future<List<RecordData>> sampleDevices(String familyId) async => [...devices];
+  @override
+  Future<void> addSampleDevice(String familyId) async {
+    devices.add({
+      'label': 'Sample tracker',
+      'device_status': {'battery_percent': 82, 'connectivity': 'online'},
+    });
+  }
+
   @override
   Future<void> createFamily(String name) async =>
       groups.add({'id': 'family', 'name': name});
@@ -163,6 +175,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField), 'Fixture family');
     await tap(tester, find.widgetWithText(FilledButton, 'Create family').last);
     expect(find.text('Fixture family'), findsOneWidget);
+    await tap(tester, find.text('Add sample tracker'));
+    expect(find.text('82% battery · Online'), findsOneWidget);
     await tap(tester, find.text('Invite a member'));
     await tester.enterText(find.byType(TextFormField), email);
     await tap(tester, find.text('Create invitation'));
@@ -174,5 +188,20 @@ void main() {
     await tap(tester, find.text('Refresh'));
     expect(find.textContaining('Family data is unavailable'), findsOneWidget);
     expect(find.text('Fixture family'), findsNothing);
+    repo.offline = false;
+    await tap(tester, find.text('Retry'));
+    expect(find.text('Fixture family'), findsOneWidget);
+  });
+
+  testWidgets('member sees sample readings without owner controls', (
+    tester,
+  ) async {
+    final repo = _Family()
+      ..groups.add({'id': 'family', 'name': 'Fixture family'});
+    await repo.addSampleDevice('family');
+    await _show(tester, _Account()..userId = 'other-user', repo);
+    expect(find.text('82% battery · Online'), findsOneWidget);
+    expect(find.text('Add sample tracker'), findsNothing);
+    expect(find.text('Invite a member'), findsNothing);
   });
 }

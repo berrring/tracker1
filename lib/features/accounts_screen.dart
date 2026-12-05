@@ -9,9 +9,13 @@ class AccountsScreen extends StatelessWidget {
     super.key,
     required this.accounts,
     required this.families,
+    this.connecting = false,
+    this.retryConnection,
   });
   final AccountRepository? accounts;
   final FamilyRepository? families;
+  final bool connecting;
+  final VoidCallback? retryConnection;
 
   @override
   Widget build(BuildContext context) {
@@ -20,13 +24,28 @@ class AccountsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Family account')),
       body: SafeArea(
-        child: account == null || family == null
+        child: connecting
             ? const PageList(
+                children: [
+                  LinearProgressIndicator(
+                    semanticsLabel: 'Opening family accounts',
+                  ),
+                ],
+              )
+            : account == null || family == null
+            ? PageList(
                 children: [
                   SectionHeading(
                     'Account service unavailable',
-                    'Sample tracker readings are available on this device.',
+                    retryConnection == null
+                        ? 'This build needs Supabase configuration. You can still use the local tracker preview.'
+                        : 'Family accounts could not start. You can still use the local tracker preview.',
                   ),
+                  if (retryConnection != null)
+                    FilledButton(
+                      onPressed: retryConnection,
+                      child: const Text('Retry'),
+                    ),
                 ],
               )
             : ListenableBuilder(
@@ -224,6 +243,7 @@ class _WorkspaceState extends State<_Workspace> {
   List<RecordData> families = [];
   List<RecordData> invites = [];
   List<RecordData> roster = [];
+  List<RecordData> devices = [];
   String? selected;
   bool busy = true;
   bool failed = false;
@@ -246,13 +266,17 @@ class _WorkspaceState extends State<_Workspace> {
           ? selected
           : next.firstOrNull?['id'] as String?;
       final people = family == null
-          ? <RecordData>[]
-          : await widget.repo.members(family);
+          ? null
+          : await Future.wait([
+              widget.repo.members(family),
+              widget.repo.sampleDevices(family),
+            ]);
       if (mounted) {
         setState(() {
           families = next;
           invites = data.last;
-          roster = people;
+          roster = people?.first ?? [];
+          devices = people?.last ?? [];
           selected = family;
           busy = false;
           failed = false;
@@ -264,6 +288,7 @@ class _WorkspaceState extends State<_Workspace> {
           families = [];
           invites = [];
           roster = [];
+          devices = [];
           selected = null;
           busy = false;
           failed = true;
@@ -351,7 +376,7 @@ class _WorkspaceState extends State<_Workspace> {
             ),
             TextButton(
               onPressed: busy ? null : () => run(() async {}),
-              child: const Text('Refresh'),
+              child: Text(failed ? 'Retry' : 'Refresh'),
             ),
             TextButton(
               onPressed: busy ? null : () => run(widget.account.logout),
@@ -363,7 +388,7 @@ class _WorkspaceState extends State<_Workspace> {
           const LinearProgressIndicator(semanticsLabel: 'Loading families'),
         if (failed)
           const DemoNotice(
-            'Family data is unavailable. Check your network and select Refresh.',
+            'Family data is unavailable. Check your connection and try again.',
           ),
         if (feedback case final message?)
           Semantics(liveRegion: true, child: Text(message)),
@@ -443,6 +468,7 @@ class _WorkspaceState extends State<_Workspace> {
                       run(() async {
                         selected = value;
                         roster = [];
+                        devices = [];
                       });
                     }
                   },
@@ -488,10 +514,46 @@ class _WorkspaceState extends State<_Workspace> {
               ],
             ),
           ),
+          const SizedBox(height: SafeSpace.md),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Sample tracker', style: context.type.titleLarge),
+                if (!busy && devices.isEmpty)
+                  const Text('No sample tracker readings for this family yet.'),
+                for (final device in devices)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.sensors_outlined),
+                    title: Text(device['label'] as String),
+                    subtitle: Text(_sampleStatus(device['device_status'])),
+                  ),
+                if (owner && devices.isEmpty)
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => run(() => widget.repo.addSampleDevice(family)),
+                    child: const Text('Add sample tracker'),
+                  ),
+              ],
+            ),
+          ),
         ],
       ],
     );
   }
+}
+
+String _sampleStatus(Object? status) {
+  if (status is! Map) return 'No reading available.';
+  final battery = status['battery_percent'];
+  final connection = switch (status['connectivity']) {
+    'online' => 'Online',
+    'offline' => 'Offline',
+    _ => 'Connection unknown',
+  };
+  return battery is int ? '$battery% battery · $connection' : connection;
 }
 
 bool _isEmail(String? value) {

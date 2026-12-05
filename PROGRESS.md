@@ -1,3 +1,10 @@
+# Checkpoint 11 — Supabase integration
+
+- Kept the existing Settings account entry and onboarding role selection. Account setup now shows loading, missing configuration, or a retryable initialization error while the local tracker preview stays usable. The SDK restores sessions from its local storage and handles email callbacks with PKCE.
+- The family workspace reads synthetic device status through Supabase. A new migration lets a verified family owner add one sample tracker, with RLS restricting reads to approved members. The app continues to use local samples on the main tracker screens.
+- Flutter analysis and 28 tests passed. The configured and unconfigured web builds succeeded. The configured Android build installed on the emulator and opened Sign in from Settings. The local Auth and mail fixture passed confirmation, login, token refresh, password recovery, password replacement and logout. PostgreSQL 16 passed the migration and isolation assertions, including owner, approved member, outsider and revoked member cases. The hosted project accepted the public client key and rejected anonymous family reads.
+- Hosted MCP returned HTTP 401 without a connected account. The sample migration has only been applied to an isolated local fixture. Next: connect Supabase MCP, verify the target project's migration history and RLS, apply the sample migration to the authorized test project, then repeat the owner/member flow and email callbacks with fictional test inboxes. See DEPLOYMENT.md for build flags and redirect setup.
+
 # Checkpoint 10 — Midnight Teal
 
 - Replaced Graphite Blue with the selected Midnight Teal palette. The application background is #0B1012, cards are #141E20, the map is #102326, and the accent is #70C9BA.

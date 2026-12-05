@@ -110,8 +110,23 @@ def main():
     with urlopen(updated, timeout=8) as response:
         assert json.load(response)["id"] == signup["user"]["id"]
     reject_login(password)
-    assert login(replacement)["user"]["email"] == EMAIL
-    print("Local Auth smoke test passed: confirmation, login, refresh, recovery and password change.")
+    final_session = login(replacement)
+    assert final_session["user"]["email"] == EMAIL
+    logout = Request(
+        AUTH + "/logout?scope=local", method="POST",
+        headers={"Authorization": f'Bearer {final_session["access_token"]}'},
+    )
+    with urlopen(logout, timeout=8) as response:
+        assert response.status == 204
+    try:
+        request(AUTH, "/token?grant_type=refresh_token", {
+            "refresh_token": final_session["refresh_token"],
+        })
+    except HTTPError as result:
+        assert result.code in (400, 401)
+    else:
+        raise AssertionError("Signed-out session could still refresh")
+    print("Local Auth smoke test passed: confirmation, login, refresh, recovery, password change and logout.")
 
 
 if __name__ == "__main__":

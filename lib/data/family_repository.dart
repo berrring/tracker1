@@ -6,6 +6,8 @@ abstract interface class FamilyRepository {
   Future<List<RecordData>> families();
   Future<List<RecordData>> invitations();
   Future<List<RecordData>> members(String familyId);
+  Future<List<RecordData>> sampleDevices(String familyId);
+  Future<void> addSampleDevice(String familyId);
   Future<void> createFamily(String name);
   Future<void> invite(String familyId, String email);
   Future<void> respond(String inviteId, bool accept);
@@ -51,6 +53,19 @@ class SupabaseFamilyRepository implements FamilyRepository {
   @override
   Future<void> createFamily(String name) async {
     await client.rpc('st_create_family', params: {'family_name': name});
+  }
+
+  @override
+  Future<List<RecordData>> sampleDevices(String familyId) => client
+      .from('devices')
+      .select('label,device_status(battery_percent,connectivity)')
+      .eq('family_id', familyId)
+      .eq('is_sample', true)
+      .order('label');
+
+  @override
+  Future<void> addSampleDevice(String familyId) async {
+    await client.rpc('st_add_sample_device', params: {'target': familyId});
   }
 
   @override
