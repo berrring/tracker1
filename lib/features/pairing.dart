@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../app/design.dart';
 import '../data/mock_tracker_repository.dart';
@@ -65,7 +66,10 @@ class _PairingDialogState extends State<PairingDialog> {
 
   void review() {
     final valid = MockTrackerRepository.isPairingCodeValid(code.text);
-    if (valid) FocusScope.of(context).unfocus();
+    if (valid) {
+      FocusScope.of(context).unfocus();
+      HapticFeedback.selectionClick();
+    }
     setState(() {
       invalid = !valid;
       reviewing = valid;
@@ -93,9 +97,11 @@ class _PairingDialogState extends State<PairingDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (reviewing)
-            Text(child ? s.childPairReview : s.parentPairReview)
-          else ...[
+          if (reviewing) ...[
+            Text(child ? s.childPairReview : s.parentPairReview),
+            const SizedBox(height: SafeSpace.md),
+            Text(s.childAccess, style: context.type.bodySmall),
+          ] else ...[
             Text(instructions),
             const SizedBox(height: SafeSpace.md),
             Text(s.pairCode, style: context.type.bodySmall),
@@ -111,6 +117,9 @@ class _PairingDialogState extends State<PairingDialog> {
               enableSuggestions: false,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => review(),
+              onChanged: (_) {
+                if (invalid) setState(() => invalid = false);
+              },
               decoration: InputDecoration(
                 labelText: s.codeField,
                 errorText: invalid ? s.badCode : null,
@@ -121,8 +130,14 @@ class _PairingDialogState extends State<PairingDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(s.cancel),
+          onPressed: reviewing
+              ? () => setState(() => reviewing = false)
+              : () => Navigator.pop(context),
+          child: Text(
+            reviewing
+                ? MaterialLocalizations.of(context).backButtonTooltip
+                : s.cancel,
+          ),
         ),
         FilledButton(
           onPressed: reviewing
