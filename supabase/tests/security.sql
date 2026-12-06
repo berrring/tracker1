@@ -11,6 +11,7 @@ begin
   if (select count(*) from pg_tables where schemaname='public' and rowsecurity) <> 8 then raise exception 'expected eight RLS tables'; end if;
   if has_table_privilege('anon','public.families','select') then raise exception 'anonymous table grant'; end if;
   if has_function_privilege('anon','public.st_create_family(text)','execute') then raise exception 'anonymous RPC grant'; end if;
+  if has_function_privilege('anon','public.st_add_sample_device(uuid)','execute') then raise exception 'anonymous sample RPC grant'; end if;
   if has_function_privilege('authenticated','public.rls_auto_enable()','execute') then raise exception 'advisor grant persists'; end if;
 end $$;
 
@@ -64,14 +65,35 @@ do $$ begin
     perform public.st_invite(current_setting('safetrack.owner_family')::uuid,'forbidden@example.invalid');
     raise exception 'member can invite';
   exception when insufficient_privilege then null; end;
+  begin
+    perform public.st_add_sample_device(current_setting('safetrack.owner_family')::uuid);
+    raise exception 'member can add a sample tracker';
+  exception when insufficient_privilege then null; end;
 end $$;
 
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+select public.st_add_sample_device(current_setting('safetrack.owner_family')::uuid);
+select public.st_add_sample_device(current_setting('safetrack.owner_family')::uuid);
+do $$ begin
+  if (select count(*) from public.devices where is_sample) <> 1
+    then raise exception 'sample tracker creation is not idempotent'; end if;
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$ begin
+  if (select count(*) from public.device_status where battery_percent = 82 and connectivity = 'online') <> 1
+    then raise exception 'approved member cannot read sample status'; end if;
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$ begin
+  if exists (select from public.devices where is_sample) or exists (select from public.device_status)
+    then raise exception 'sample status visible to outsider'; end if;
+end $$;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 select public.st_invite(current_setting('safetrack.owner_family')::uuid,'member@example.invalid');
 select public.st_revoke_member(current_setting('safetrack.owner_family')::uuid,'00000000-0000-0000-0000-000000000002');
 select public.st_revoke_device('00000000-0000-0000-0000-000000000010');
 do $$ begin
-  if (select count(*) from public.devices) <> 0 or (select count(*) from public.device_status) <> 0
+  if (select count(*) from public.devices) <> 1 or (select count(*) from public.device_status) <> 1
     then raise exception 'revoked device remains readable'; end if;
   if (select count(*) from public.security_events) <> 8 then
     raise exception 'missing security events';

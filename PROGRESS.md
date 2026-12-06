@@ -5,6 +5,8 @@
 - Both themes have their own MapLibre and illustrated map colors. 2GIS walking directions use the provider's documented app and web URLs with fictional longitude-first coordinates. Flutter analyze, 33 Flutter tests and four MapGL adapter tests passed.
 - The 2GIS website returned HTTP 403 from this host. Confirm route rendering on a device with 2GIS installed and check the native iOS launcher and Apple Maps on macOS. Existing framework fallback strings in Kyrgyz still depend on Flutter's locale support.
 
+- Built the release APK and production web bundle. The Android release launched on the emulator. Chromium captured first launch, onboarding, both roles' empty screens and the live map in Light and Dark. The verified web bundle is published through the Git-backed Vercel deployment.
+
 # Checkpoint 15 — Competition release
 
 - Added retry after a map load failure and a nine-second limit per provider attempt. Chromium exercised the Places map online and with a forced timeout, picked and saved a zone center on the illustrated map, retried successfully, and reopened the saved zone after reload and while offline.
